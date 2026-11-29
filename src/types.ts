@@ -1,8 +1,14 @@
 import type { ApiExpense } from "./api";
 
 export type Category =
-  | "Food" | "Transport" | "Entertainment" | "Shopping"
-  | "Health" | "Education" | "Utilities" | "Other";
+  | "Food"
+  | "Transport"
+  | "Entertainment"
+  | "Shopping"
+  | "Health"
+  | "Education"
+  | "Utilities"
+  | "Other";
 
 export interface Expense {
   id: string;

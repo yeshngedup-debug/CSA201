@@ -12,69 +12,104 @@ export function useExpenses(notify: Notify) {
   const [canUndo, setCanUndo] = useState(false);
   const [apiOffline, setApiOffline] = useState(false);
 
-  const markOnline = () => setApiOffline(false);
-  const showError = (error: Error) => {
-    setApiOffline(true);
-    notify(error.message, "error");
-  };
+  const showError = useCallback(
+    (error: Error) => {
+      setApiOffline(true);
+      notify(error.message, "error");
+    },
+    [notify],
+  );
 
   useEffect(() => {
     // * Load the saved expenses when the app opens.
-    api.fetchExpenses()
+    api
+      .fetchExpenses()
       .then(({ expenses, canUndo }) => {
         setExpenses(expenses.map(fromApi));
         setCanUndo(canUndo);
-        markOnline();
+        setApiOffline(false);
       })
       .catch(showError);
-  }, [notify]);
+  }, [showError]);
 
-  const addExpense = useCallback((expense: Expense) => {
-    api.addExpense(expense)
-      .then(saved => {
-        // * Show the backend's saved expense, including its final ID and amount.
-        setExpenses(current => [fromApi(saved), ...current]);
-        setCanUndo(true);
-        markOnline();
-        notify(`${saved.description} — ${formatAmount(saved.amount)} added`, "success");
-      })
-      .catch(showError);
-  }, [notify]);
+  const addExpense = useCallback(
+    (expense: Expense) => {
+      api
+        .addExpense(expense)
+        .then((saved) => {
+          // * Show the backend's saved expense, including its final ID and amount.
+          setExpenses((current) => [fromApi(saved), ...current]);
+          setCanUndo(true);
+          setApiOffline(false);
+          notify(
+            `${saved.description} — ${formatAmount(saved.amount)} added`,
+            "success",
+          );
+        })
+        .catch(showError);
+    },
+    [notify, showError],
+  );
 
-  const deleteExpense = useCallback((id: string) => {
-    api.deleteExpense(id)
-      .then(() => {
-        setExpenses(current => current.filter(expense => expense.id !== id));
-        setCanUndo(true);
-        markOnline();
-        notify("Transaction removed", "info");
-      })
-      .catch(showError);
-  }, [notify]);
+  const deleteExpense = useCallback(
+    (id: string) => {
+      api
+        .deleteExpense(id)
+        .then(() => {
+          setExpenses((current) =>
+            current.filter((expense) => expense.id !== id),
+          );
+          setCanUndo(true);
+          setApiOffline(false);
+          notify("Transaction removed", "info");
+        })
+        .catch(showError);
+    },
+    [notify, showError],
+  );
 
   const undoLast = useCallback(() => {
-    api.undoLast()
-      .then(result => {
+    api
+      .undoLast()
+      .then((result) => {
         const expense = fromApi(result.expense);
-        if (result.action === "restored") setExpenses(current => [expense, ...current]);
-        if (result.action === "removed") setExpenses(current => current.filter(item => item.id !== expense.id));
+        if (result.action === "restored")
+          setExpenses((current) => [expense, ...current]);
+        if (result.action === "removed")
+          setExpenses((current) =>
+            current.filter((item) => item.id !== expense.id),
+          );
         setCanUndo(result.canUndo);
-        markOnline();
-        notify(result.action === "skipped" ? "Nothing to undo" : `${expense.description} ${result.action}`, "info");
+        setApiOffline(false);
+        notify(
+          result.action === "skipped"
+            ? "Nothing to undo"
+            : `${expense.description} ${result.action}`,
+          "info",
+        );
       })
       .catch(showError);
-  }, [notify]);
+  }, [notify, showError]);
 
   const clearAll = useCallback(() => {
-    api.clearAllExpenses()
+    api
+      .clearAllExpenses()
       .then(() => {
         setExpenses([]);
         setCanUndo(false);
-        markOnline();
+        setApiOffline(false);
         notify("All data cleared", "info");
       })
       .catch(showError);
-  }, [notify]);
+  }, [notify, showError]);
 
-  return { expenses, canUndo, apiOffline, addExpense, deleteExpense, undoLast, clearAll };
+  return {
+    expenses,
+    canUndo,
+    apiOffline,
+    addExpense,
+    deleteExpense,
+    undoLast,
+    clearAll,
+  };
 }

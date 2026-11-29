@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 /*
   Teru Care light theme — warm, readable palette pairing with the logo's
@@ -6,8 +6,8 @@
 */
 
 @theme {
-  --font-display: 'Space Grotesk', 'Inter', sans-serif;
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
 
   --color-bg: #fff8e6;
   --color-bg-subtle: #ffecb3;
@@ -24,11 +24,14 @@
   --color-inactive: #6b7a8c;
 }
 
-html, body, #root {
+html,
+body,
+#root {
   height: 100%;
 }
 
-html, body {
+html,
+body {
   overflow-x: clip;
 }
 
@@ -49,7 +52,9 @@ body {
   background: rgba(255, 245, 230, 0.8);
 }
 
-button, input, select {
+button,
+input,
+select {
   font: inherit;
 }
 
@@ -61,7 +66,9 @@ button:disabled {
   cursor: not-allowed;
 }
 
-button:focus-visible, input:focus-visible, select:focus-visible {
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
 }
@@ -71,7 +78,10 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   background: var(--color-primary);
 }
 
-h1, h2, h3, .num {
+h1,
+h2,
+h3,
+.num {
   font-family: var(--font-display);
 }
 
@@ -83,21 +93,39 @@ h1, h2, h3, .num {
 /* ── Motion ─────────────────────────────────────────────────────────── */
 
 @keyframes view-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes modal-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-.view-in { animation: view-in 0.35s ease both; }
+.view-in {
+  animation: view-in 0.35s ease both;
+}
 
 /* ── Surfaces ───────────────────────────────────────────────────────── */
 
@@ -105,7 +133,9 @@ h1, h2, h3, .num {
   border: 1px solid var(--color-border-light);
   border-radius: 15px;
   background: var(--color-surface-elevated);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.8), 0 8px 20px rgba(0, 0, 0, 0.05);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.8),
+    0 8px 20px rgba(0, 0, 0, 0.05);
   backdrop-filter: blur(20px);
   transition: border-color 0.25s;
 }
@@ -120,9 +150,13 @@ h1, h2, h3, .num {
   border: 1px solid var(--color-border-light);
   border-radius: 15px;
   background: var(--color-surface);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.8), 0 8px 20px rgba(0, 0, 0, 0.05);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.8),
+    0 8px 20px rgba(0, 0, 0, 0.05);
   backdrop-filter: blur(18px);
-  transition: transform 0.25s, border-color 0.25s;
+  transition:
+    transform 0.25s,
+    border-color 0.25s;
 }
 
 .stat-card:hover {
@@ -134,9 +168,15 @@ h1, h2, h3, .num {
 .stat-feature {
   border-color: rgba(253, 182, 57, 0.3);
   background:
-    radial-gradient(ellipse 70% 75% at 95% 0%, rgba(255, 245, 230, 0.3), transparent),
+    radial-gradient(
+      ellipse 70% 75% at 95% 0%,
+      rgba(255, 245, 230, 0.3),
+      transparent
+    ),
     linear-gradient(120deg, var(--color-bg-subtle), var(--color-bg) 77%);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.8), 0 20px 45px rgba(17, 38, 56, 0.08);
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, 0.8),
+    0 20px 45px rgba(17, 38, 56, 0.08);
 }
 
 .feature-glow {
@@ -178,7 +218,9 @@ h1, h2, h3, .num {
   border: 1px solid rgba(253, 182, 57, 0.26);
   border-radius: 12px;
   background: #fff8e6;
-  box-shadow: 0 4px 24px rgba(253, 182, 57, 0.1), inset 0 1px rgba(255, 255, 255, 0.8);
+  box-shadow:
+    0 4px 24px rgba(253, 182, 57, 0.1),
+    inset 0 1px rgba(255, 255, 255, 0.8);
   overflow: hidden;
 }
 
@@ -197,7 +239,11 @@ h1, h2, h3, .num {
   text-align: left;
   font-size: 13px;
   font-weight: 600;
-  transition: color 0.2s, background 0.2s, border-color 0.2s, transform 0.2s;
+  transition:
+    color 0.2s,
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
 }
 
 .nav-item:hover {
@@ -208,7 +254,11 @@ h1, h2, h3, .num {
 
 .nav-item.selected {
   color: var(--color-primary);
-  background: linear-gradient(90deg, var(--color-primary-light), var(--color-surface-elevated));
+  background: linear-gradient(
+    90deg,
+    var(--color-primary-light),
+    var(--color-surface-elevated)
+  );
   border-color: rgba(253, 182, 57, 0.3);
 }
 
@@ -310,7 +360,11 @@ h1, h2, h3, .num {
   right: 0;
   width: 550px;
   height: 510px;
-  background: radial-gradient(ellipse, rgba(253, 182, 57, 0.1), transparent 64%);
+  background: radial-gradient(
+    ellipse,
+    rgba(253, 182, 57, 0.1),
+    transparent 64%
+  );
 }
 
 @media (max-width: 1100px) {
@@ -362,7 +416,9 @@ h1, h2, h3, .num {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

@@ -25,13 +25,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: init?.body ? { "Content-Type": "application/json" } : undefined,
     });
   } catch {
-    throw new ApiError("Cannot reach the Java backend — is it running? Start it with backend\\run.bat");
+    throw new ApiError(
+      "Cannot reach the Java backend — is it running? Start it with backend\\run.bat",
+    );
   }
   // * Read the response and turn backend errors into a message for the user.
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const error = body && typeof body === "object" && "error" in body ? body.error : null;
-    const message = typeof error === "string" ? error : `Request failed (${res.status})`;
+    const error =
+      body && typeof body === "object" && "error" in body ? body.error : null;
+    const message =
+      typeof error === "string" ? error : `Request failed (${res.status})`;
     throw new ApiError(message);
   }
   return body as T;
@@ -52,7 +56,9 @@ export function fetchExpenses(): Promise<ExpenseListResponse> {
   return request<ExpenseListResponse>("/expenses");
 }
 
-export async function addExpense(expense: Omit<ApiExpense, "id"> & { id?: string }): Promise<ApiExpense> {
+export async function addExpense(
+  expense: Omit<ApiExpense, "id"> & { id?: string },
+): Promise<ApiExpense> {
   const result = await request<{ expense: ApiExpense }>("/expenses", {
     method: "POST",
     body: JSON.stringify(expense),
@@ -60,9 +66,11 @@ export async function addExpense(expense: Omit<ApiExpense, "id"> & { id?: string
   return result.expense;
 }
 
-export async function deleteExpense(id: string): Promise<ApiExpense> {
-  const result = await request<{ expense: ApiExpense }>(`/expenses/${encodeURIComponent(id)}`, { method: "DELETE" });
-  return result.expense;
+export async function deleteExpense(id: string): Promise<void> {
+  await request<{ expense: ApiExpense }>(
+    `/expenses/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
 }
 
 export function undoLast(): Promise<UndoResponse> {

@@ -9,12 +9,19 @@ export function InsightCard({ insight }: { insight: Insight }) {
 
   return (
     <div className="flex gap-4 rounded-[13px] border border-[#e2e8e4] bg-white p-4 transition-colors hover:border-amber-300">
-      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border text-sm ${chip}`} aria-hidden="true">
+      <span
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border text-sm ${chip}`}
+        aria-hidden="true"
+      >
         <i className={`bi ${insight.icon}`} />
       </span>
       <div className="min-w-0">
-        <h3 className="text-[13.5px] font-semibold leading-snug tracking-[-0.15px] text-[#14261c]">{insight.title}</h3>
-        <p className="mt-1 text-[11px] leading-relaxed text-[#5c6e63]">{insight.text}</p>
+        <h3 className="text-[13.5px] font-semibold leading-snug tracking-[-0.15px] text-[#14261c]">
+          {insight.title}
+        </h3>
+        <p className="mt-1 text-[11px] leading-relaxed text-[#5c6e63]">
+          {insight.text}
+        </p>
       </div>
     </div>
   );

@@ -20,7 +20,7 @@ java -cp out terucare.Main
 ```
 
 - API base: `http://localhost:8090/api`
-- Storage:  `backend/data/expenses.json` (created and seeded on first run)
+- Storage: `backend/data/expenses.json` (starts empty if missing; saved after changes)
 - Stop: Ctrl+C in the server window
 - Port override: `java -cp out terucare.Main 9000`, env var `TERU_PORT`, or `PORT`
   (the standard variable injected by Railway/Render/Fly/Heroku)

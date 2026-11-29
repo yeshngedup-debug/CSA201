@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "format": "oxfmt"
+    "format": "prettier --write src backend/src floorplan/process.html index.html vite.config.ts package.json tsconfig.json .prettierrc.json .vscode/settings.json"
   },
   "dependencies": {
     "bootstrap-icons": "^1.13.2",
@@ -23,6 +23,8 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "oxfmt": "^0.78.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-java": "^2.12.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"

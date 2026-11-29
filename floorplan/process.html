@@ -1,62 +1,790 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teru Care — code walkthrough</title>
-<style>
-body{font:16px/1.65 system-ui,sans-serif;background:#f7f5ef;color:#193027;max-width:1000px;margin:auto;padding:24px}a{color:#a83d08}h1,h2{line-height:1.2}h2{margin-top:2em}section{background:white;border:1px solid #ddd9ce;border-radius:14px;padding:20px 24px;margin:16px 0}code{background:#f4eee0;padding:2px 5px;border-radius:4px}li{margin:.5em 0}details{margin:12px 0}summary{cursor:pointer;font-weight:700}small{color:#53645c}
-</style>
-</head>
-<body>
-<a href="index.html">← Back to architecture map</a>
-<h1>How Teru Care executes</h1>
-<p>Follow each numbered step in order. Source links open the actual files; the line numbers below identify where each operation starts. Branches and callbacks run only when their condition or event occurs. This is a guided explanation of the main execution paths, not a live debugger.</p>
-<nav aria-label="Walkthrough sections"><strong>Jump to:</strong> <a href="#startup">Startup</a> · <a href="#load">Load</a> · <a href="#add">Add</a> · <a href="#actions">Delete / undo / clear</a> · <a href="#search">Search</a> · <a href="#dashboard">Dashboard</a> · <a href="#export">Export</a> · <a href="#queries">API queries</a> · <a href="#structures">Data structures</a> · <a href="#errors">Errors</a></nav>
-<section id="startup"><h2>1. Backend startup</h2><ol>
-<li><a href="../backend/src/main/java/terucare/Main.java">Main.java</a>, line 19: Java calls <code>main(args)</code>. Line 20 calls <code>resolvePort</code>: the first argument is tried, then <code>TERU_PORT</code>, then 8090.</li>
-<li>Lines 22–24 create the path and <code>FileStore</code>, then construct <code>ExpenseService</code>. Its constructor calls <code>store.load()</code> and <code>index(e)</code> for each stored expense.</li>
-<li>Line 25 creates <code>ApiServer</code>; lines 27–30 register a shutdown hook. Line 32 calls <code>api.start()</code>, which registers <code>/api</code> and starts the HTTP server.</li>
-</ol></section>
-<section id="load"><h2>2. Loading the dashboard</h2><ol>
-<li><a href="../src/main.tsx">main.tsx</a> mounts <code>App</code>. <a href="../src/App.tsx">App.tsx</a> calls <code>useExpenses(notify)</code> and renders the selected view.</li>
-<li><a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line 21: the effect calls <code>api.fetchExpenses()</code>. <a href="../src/api.ts">api.ts</a>, line 63, calls <code>request('/expenses')</code>; <code>request</code> sends a GET and parses JSON.</li>
-<li><a href="../backend/src/main/java/terucare/server/ApiServer.java">ApiServer.java</a>: <code>handle</code> calls <code>route</code>; the GET expenses branch calls <code>service.listAll()</code> and <code>service.canUndo()</code>.</li>
-<li><a href="../backend/src/main/java/terucare/service/ExpenseService.java">ExpenseService.java</a>, line 61: <code>listAll()</code> calls the BST’s <code>reverseInOrder()</code>, visiting right, node, then left. The response returns to the effect, which updates React state and redraws the view.</li>
-</ol></section>
-<section id="add"><h2>3. Adding an expense</h2><p><strong>Call order:</strong> button → <code>submit</code> → <code>validate</code> → hook <code>addExpense</code> → API <code>addExpense</code> → <code>request</code> → server <code>handle</code> / <code>route</code> → service <code>add</code> → <code>index</code> / <code>recordAdd</code> / <code>save</code> → update React state.</p><ol>
-<li><a href="../src/components/AddExpenseModal.tsx">AddExpenseModal.tsx</a>, line 20: form submission calls <code>submit</code>, prevents browser navigation, and calls <code>validate</code>. Invalid amount or description stops the flow; otherwise it calls <code>onAdd</code> and closes the modal.</li>
-<li><a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line 31: <code>addExpense</code> calls <code>api.addExpense</code>. The API client sends POST JSON to <code>/expenses</code>.</li>
-<li><a href="../backend/src/main/java/terucare/server/ApiServer.java">ApiServer.route</a> reads the JSON, creates an <code>Expense</code>, and calls <code>service.add(candidate)</code>.</li>
-<li><a href="../backend/src/main/java/terucare/service/ExpenseService.java">ExpenseService.add</a>, line 128: <code>validate</code> checks date, amount, category and description. Errors produce a 400 response. Otherwise <code>uniqueId</code> selects an ID and a rounded expense is created.</li>
-<li><code>index(expense)</code> inserts its date-and-ID key into the BST, stores ID → expense in the hash table, and updates the category total. <code>recordAdd</code> pushes an undo record; <code>store.save(listAll())</code> writes the current list to disk.</li>
-<li>The server returns the saved expense. The frontend adds it to state, enables undo and shows a notification. An API failure displays its error instead.</li>
-</ol><details><summary>Read the important statements in order</summary><ol>
-<li><a href="../src/App.tsx">App.tsx</a> lines 99 and 132: the button runs <code>setShowModal(true)</code>; <code>onAdd={addExpense}</code> passes the hook function to the modal.</li>
-<li><a href="../src/components/AddExpenseModal.tsx">AddExpenseModal.tsx</a> lines 12–24: <code>validate()</code> checks amount and description; <code>preventDefault()</code> prevents a page reload; <code>uid()</code>, <code>Number()</code> and <code>trim()</code> prepare the values; <code>onAdd(...)</code> starts the request and <code>onClose()</code> closes the form immediately.</li>
-<li><a href="../src/api.ts">api.ts</a> lines 67–72: <code>JSON.stringify(expense)</code> prepares the body and <code>request</code> sends POST. Lines 33–49 use <code>fetch</code>, parse JSON, and throw an error for an unsuccessful response.</li>
-<li><a href="../backend/src/main/java/terucare/server/ApiServer.java">ApiServer.java</a> lines 174–185: <code>readJsonObject</code> parses the body; <code>new Expense</code> makes a candidate; <code>service.add(candidate)</code> executes the business logic; <code>respond(..., 201, ...)</code> returns the result.</li>
-<li><a href="../backend/src/main/java/terucare/service/ExpenseService.java">ExpenseService.java</a> lines 128–139: validate, reject errors, pick a unique ID, round the amount, index the expense, record the add, save the full list, and return the expense.</li>
-<li><a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> lines 33–39: on success <code>setExpenses</code> adds the returned item, <code>setCanUndo(true)</code> enables undo, and <code>notify</code> shows a message; on failure <code>showError</code> displays the error.</li>
-</ol><p>Example: Food + Nu. 100 causes the Food total to increase by 100. The exact value returned by the backend may have a different ID or rounded amount.</p></details></section>
-<section id="actions"><h2>4. Delete, undo and clear</h2><ol>
-<li>Delete: the view calls <code>onDelete(id)</code> → <code>useExpenses.deleteExpense</code> → DELETE <code>/expenses/{id}</code> → <code>ExpenseService.delete</code>. The service looks up the ID, calls <code>unindex</code>, records DELETE on the stack, and saves. The frontend removes the row after success.</li>
-<li>Undo: <code>undoLast</code> → POST <code>/undo</code> → <code>ExpenseService.undo</code> → <code>UndoManager.undo</code> → <code>Stack.pop</code>. An ADD is reversed by <code>unindex</code>; a DELETE is reversed by <code>index</code>, unless its ID/key already exists. The service saves and returns the action so the UI can update.</li>
-<li>Clear: <code>clearAll</code> → DELETE <code>/expenses</code> → <code>ExpenseService.clearAll</code>. It clears the tree, hash tables and undo stack, then saves the empty list. The UI clears its state after success.</li>
-</ol><details><summary>Delete: function-by-function</summary><ol><li><a href="../src/views/TransactionsView.tsx">TransactionsView.tsx</a> calls <code>onDelete(exp.id)</code>.</li><li><a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> line 42 calls <code>api.deleteExpense(id)</code>; <a href="../src/api.ts">api.ts</a> line 75 sends DELETE to the encoded ID path.</li><li><a href="../backend/src/main/java/terucare/service/ExpenseService.java">ExpenseService.java</a> lines 143–149: <code>byId.get</code> finds the expense; if absent it returns null; otherwise <code>unindex</code> removes it from the tree and hash tables, <code>recordDelete</code> pushes the undo record, and <code>save(listAll())</code> writes the result.</li><li>On success the hook filters the ID out of React state. On failure it shows an error.</li></ol></details>
-<details><summary>Undo: both possible branches</summary><ol><li>The hook at <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> line 53 calls <code>api.undoLast()</code>; the server calls <code>service.undo()</code>.</li><li><a href="../backend/src/main/java/terucare/service/ExpenseService.java">ExpenseService.java</a> line 157 calls <code>undoManager.undo()</code>, which calls <code>Stack.pop()</code>. No record means a 404 response.</li><li>An ADD record calls <code>unindex</code> and returns <code>removed</code>. A DELETE record calls <code>index</code> and returns <code>restored</code>, unless the ID or tree key is occupied; then it returns <code>skipped</code>.</li><li>The service saves successful reversals. The hook removes or restores the returned expense and sets <code>canUndo</code> from the response. Undo history is in memory and is empty after a backend restart.</li></ol></details>
-<details><summary>Clear: what is erased</summary><p><a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> line 66 calls <code>clearAllExpenses()</code>; the DELETE collection route calls <a href="../backend/src/main/java/terucare/service/ExpenseService.java">clearAll()</a> at line 184. It clears the tree, both hash tables, and the undo stack, then saves an empty list. The hook clears the displayed state after the response. Clear itself cannot be undone.</p></details></section>
-<section id="search"><h2>5. Search and category filter</h2><ol><li><a href="../src/views/TransactionsView.tsx">TransactionsView.tsx</a> lines 10–19 keeps the selected category and search text in state.</li><li><code>useMemo</code> reruns when expenses, category, or search change. It converts the query to lowercase, then <code>expenses.filter</code> keeps rows matching both the category and the lowercase description.</li><li>The view renders matching rows and adds their amounts for the displayed total. This happens in the browser; the screen does not call the backend range endpoint.</li></ol></section>
-<section id="dashboard"><h2>6. Dashboard totals and charts</h2><ol><li><a href="../src/views/DashboardView.tsx">DashboardView.tsx</a> line 19 loops over the current expense array, collecting overall, category, date, and selected-month totals.</li><li>It sorts the category totals to prepare donut data and the top category. It calculates the average and transforms the month's daily totals for the trend chart.</li><li>The later <code>insights</code> calculation finds the largest expense, busiest day, daily pace, and top category share. <a href="../src/components/Charts.tsx">Charts.tsx</a> renders the prepared data.</li></ol><p>The dashboard computes these values locally; the backend also has separate summary and ranked-category API endpoints.</p></section>
-<section id="export"><h2>7. Export CSV</h2><ol><li><a href="../src/components/Sidebar.tsx">Sidebar.tsx</a> calls <code>onExport</code>, which is <code>exportCSV</code> in <a href="../src/App.tsx">App.tsx</a> line 30.</li><li>The function creates a header and one comma-separated row per expense, makes a <code>Blob</code>, creates an object URL, clicks a temporary download link, revokes the URL, and shows a toast.</li><li>This export uses the currently loaded frontend array. It is separate from the backend CSV endpoint, and the frontend code does not escape commas or quotes in descriptions.</li></ol></section>
-<section id="queries"><h2>8. Backend date search and category ranking</h2><ol><li>The range route in <a href="../backend/src/main/java/terucare/server/ApiServer.java">ApiServer.java</a> line 121 passes the dates to <a href="../backend/src/main/java/terucare/service/ExpenseService.java">searchByDateRange</a> line 69. It validates both dates and their order, then calls <code>rangeSearch</code> with inclusive date bounds.</li><li>The BST skips branches outside the bounds and returns matches in ascending key order. The route can also filter by category.</li><li>The ranked-categories route calls <code>rankedCategories</code> at service line 88. It reads category totals from the hash table and calls <code>MergeSort.sort</code> with a descending comparator.</li><li><code>summary</code> at line 98 traverses expenses for the total and uses the ranked results for the top category. These API routes exist independently of the current browser-side filters and dashboard calculations.</li></ol></section>
-<section id="structures"><h2>9. Data structures and calculations</h2>
-<details open><summary>BST: dates and range search</summary><p><a href="../backend/src/main/java/terucare/dsa/BinarySearchTree.java">BinarySearchTree.java</a>: <code>insert</code> compares the new key with the current node and moves left or right until it finds an empty child. Duplicate keys return false. <code>delete</code> handles zero, one or two children; the two-child case uses the smallest node in the right subtree. <code>rangeSearch</code> visits only subtrees that can contain matching keys. Keys use ISO date + ID, so string order follows date order.</p></details>
-<details><summary>Hash table: ID and category lookup</summary><p><a href="../backend/src/main/java/terucare/dsa/HashTable.java">HashTable.java</a>: <code>indexOf</code> maps a key to a bucket; <code>put</code>, <code>get</code>, and <code>remove</code> walk the bucket’s linked chain. <code>resize</code> doubles the bucket array and re-inserts entries when the load threshold is reached.</p></details>
-<details><summary>Stack: undo history</summary><p><a href="../backend/src/main/java/terucare/dsa/Stack.java">Stack.java</a>: <code>push</code> links a new node above the old top; <code>pop</code> returns the top value and moves top to the node below. <a href="../backend/src/main/java/terucare/service/UndoManager.java">UndoManager</a> stores the operation type and expense together.</p></details>
-<details><summary>Merge sort: category ranking</summary><p><a href="../backend/src/main/java/terucare/dsa/MergeSort.java">MergeSort.java</a>: <code>sort</code> copies the input; <code>mergeSort</code> splits it recursively until each part has at most one item; <code>merge</code> compares the fronts of the two sorted halves and combines them. <code>rankedCategories</code> supplies a descending comparator.</p></details>
-<details><summary>File storage and frontend charts</summary><p><a href="../backend/src/main/java/terucare/store/FileStore.java">FileStore.java</a> loads JSON at startup and saves the full list via a temporary file and move. <a href="../src/views/DashboardView.tsx">DashboardView.tsx</a> calculates totals, daily data, category data and insights from the frontend expense array; <a href="../src/views/TransactionsView.tsx">TransactionsView.tsx</a> filters that array by category and search text.</p></details>
-</section>
-<section id="errors"><h2>10. Errors, persistence and important differences</h2><ul><li>Frontend form validation stops submission for an empty description or non-positive amount. Backend validation also checks date, category, the maximum amount and description length.</li><li>The modal closes immediately after starting the request. If the server rejects it or the network fails, the hook shows an error notification.</li><li><code>FileStore.save</code> writes a temporary file before moving it into place. Its current catch block logs an I/O error instead of returning it to the API, so an API success does not guarantee the file was saved.</li><li>At startup, <code>FileStore.load</code> reads the file and the service rebuilds its indexes. The undo stack is not loaded from disk.</li></ul></section>
-<p><small>Line numbers describe the current source and may move after later edits. Open a file in your editor to step through every statement or set breakpoints.</small></p>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Teru Care — code walkthrough</title>
+    <style>
+      body {
+        font:
+          16px/1.65 system-ui,
+          sans-serif;
+        background: #f7f5ef;
+        color: #193027;
+        max-width: 1000px;
+        margin: auto;
+        padding: 24px;
+      }
+      a {
+        color: #a83d08;
+      }
+      h1,
+      h2 {
+        line-height: 1.2;
+      }
+      h2 {
+        margin-top: 2em;
+      }
+      section {
+        background: white;
+        border: 1px solid #ddd9ce;
+        border-radius: 14px;
+        padding: 20px 24px;
+        margin: 16px 0;
+      }
+      code {
+        background: #f4eee0;
+        padding: 2px 5px;
+        border-radius: 4px;
+      }
+      li {
+        margin: 0.5em 0;
+      }
+      details {
+        margin: 12px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 700;
+      }
+      small {
+        color: #53645c;
+      }
+    </style>
+  </head>
+  <body>
+    <a href="index.html">← Back to architecture map</a>
+    <h1>How Teru Care executes</h1>
+    <p>
+      Follow each numbered step in order. Source links open the actual files;
+      the line numbers below identify where each operation starts. Branches and
+      callbacks run only when their condition or event occurs. This is a guided
+      explanation of the main execution paths, not a live debugger.
+    </p>
+    <nav aria-label="Walkthrough sections">
+      <strong>Jump to:</strong> <a href="#startup">Startup</a> ·
+      <a href="#load">Load</a> · <a href="#add">Add</a> ·
+      <a href="#actions">Delete / undo / clear</a> ·
+      <a href="#search">Search</a> · <a href="#dashboard">Dashboard</a> ·
+      <a href="#export">Export</a> ·
+      <a href="#navigation">Navigation / shortcuts</a> ·
+      <a href="#queries">API queries</a> ·
+      <a href="#structures">Data structures</a> · <a href="#errors">Errors</a>
+    </nav>
+    <section id="startup">
+      <h2>1. Backend startup</h2>
+      <ol>
+        <li>
+          <a href="../backend/src/main/java/terucare/Main.java">Main.java</a>,
+          line 15: Java calls <code>main(args)</code>. Line 17 calls
+          <code>resolvePort</code>: the first argument is tried, then
+          <code>TERU_PORT</code>, then 8090.
+        </li>
+        <li>
+          Lines 19–21 create the path and <code>FileStore</code>, then construct
+          <code>ExpenseService</code>. Its constructor calls
+          <code>store.load()</code> and <code>index(e)</code> for each stored
+          expense.
+        </li>
+        <li>
+          Line 22 creates <code>ApiServer</code>; the shutdown hook calls
+          <code>api.stop()</code>. Then <code>api.start()</code> registers
+          <code>/api</code> and starts the HTTP server.
+        </li>
+      </ol>
+      <details>
+        <summary>Read startup and file loading step by step</summary>
+        <ol>
+          <li>
+            Open
+            <a href="../backend/src/main/java/terucare/Main.java">Main.java</a>,
+            line 41: <code>resolvePort</code> tries the argument and environment
+            variable, then returns 8090.
+          </li>
+          <li>
+            Open
+            <a href="../backend/src/main/java/terucare/store/FileStore.java"
+              >FileStore.java</a
+            >: if the file is missing, <code>load()</code> returns an empty
+            list.
+          </li>
+          <li>
+            <code>Files.readString</code> reads existing JSON;
+            <code>Json.parse</code> converts it to Java values. The loop
+            constructs one <code>Expense</code> per stored row.
+          </li>
+          <li>
+            On a reading error, the code tries to move the file to a
+            <code>.bad</code> name before starting with an empty list. The
+            <a
+              href="../backend/src/main/java/terucare/service/ExpenseService.java"
+              >service constructor</a
+            >
+            line 47 calls <code>index</code> for each loaded expense. Undo
+            history starts empty.
+          </li>
+          <li>
+            <a href="../backend/src/main/java/terucare/server/ApiServer.java"
+              >ApiServer.start</a
+            >
+            line 33 creates the HTTP server, registers the
+            <code>/api</code> handler and starts it.
+          </li>
+        </ol>
+      </details>
+    </section>
+    <section id="load">
+      <h2>2. Loading the dashboard</h2>
+      <ol>
+        <li>
+          <a href="../src/main.tsx">main.tsx</a> mounts <code>App</code>.
+          <a href="../src/App.tsx">App.tsx</a> calls
+          <code>useExpenses(notify)</code> and renders the selected view.
+        </li>
+        <li>
+          <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line 21: the
+          effect calls <code>api.fetchExpenses()</code>.
+          <a href="../src/api.ts">api.ts</a>, line 51, calls
+          <code>request('/expenses')</code>; <code>request</code> sends a GET
+          and parses JSON.
+        </li>
+        <li>
+          <a href="../backend/src/main/java/terucare/server/ApiServer.java"
+            >ApiServer.java</a
+          >: <code>handle</code> calls <code>route</code>; the GET expenses
+          branch calls <code>service.listAll()</code> and
+          <code>service.canUndo()</code>.
+        </li>
+        <li>
+          <a
+            href="../backend/src/main/java/terucare/service/ExpenseService.java"
+            >ExpenseService.java</a
+          >, line 55: <code>listAll()</code> calls the BST’s
+          <code>reverseInOrder()</code>, visiting right, node, then left. The
+          response returns to the effect, which updates React state and redraws
+          the view.
+        </li>
+      </ol>
+      <details>
+        <summary>Follow the request and response</summary>
+        <ol>
+          <li>
+            <a href="../src/main.tsx">main.tsx</a> mounts <code>App</code>, and
+            <a href="../src/App.tsx">App.tsx</a> calls
+            <code>useExpenses(notify)</code>.
+          </li>
+          <li>
+            The hook initializes an empty list, <code>canUndo</code>, and
+            <code>apiOffline</code>. Its effect calls
+            <code>fetchExpenses()</code> after rendering.
+          </li>
+          <li>
+            <a href="../src/api.ts">api.ts</a> line 20: <code>fetch</code> sends
+            a GET request to the configured API base. The server's
+            <code>handle</code> calls <code>route</code>, which collects
+            <code>listAll()</code> and <code>canUndo()</code>.
+          </li>
+          <li>
+            <a
+              href="../backend/src/main/java/terucare/dsa/BinarySearchTree.java"
+              >reverseInOrder</a
+            >
+            line 135 visits right, node, left to return newest keys first.
+            <code>expenseList</code> and <code>expenseMap</code> convert results
+            to JSON-friendly maps.
+          </li>
+          <li>
+            When the response succeeds, the hook maps the records with
+            <code>fromApi</code>, sets the expense list and undo state, and
+            marks the API online. When it fails, <code>showError</code> sets the
+            offline state and shows the message.
+          </li>
+        </ol>
+      </details>
+    </section>
+    <section id="add">
+      <h2>3. Adding an expense</h2>
+      <p>
+        <strong>Call order:</strong> button → <code>submit</code> →
+        <code>validate</code> → hook <code>addExpense</code> → API
+        <code>addExpense</code> → <code>request</code> → server
+        <code>handle</code> / <code>route</code> → service <code>add</code> →
+        <code>index</code> / <code>recordAdd</code> / <code>save</code> → update
+        React state.
+      </p>
+      <ol>
+        <li>
+          <a href="../src/components/AddExpenseModal.tsx">AddExpenseModal.tsx</a
+          >, line 20: form submission calls <code>submit</code>, prevents
+          browser navigation, and calls <code>validate</code>. Invalid amount or
+          description stops the flow; otherwise it calls <code>onAdd</code> and
+          closes the modal.
+        </li>
+        <li>
+          <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line 32:
+          <code>addExpense</code> calls <code>api.addExpense</code>. The API
+          client sends POST JSON to <code>/expenses</code>.
+        </li>
+        <li>
+          <a href="../backend/src/main/java/terucare/server/ApiServer.java"
+            >ApiServer.route</a
+          >
+          reads the JSON, creates an <code>Expense</code>, and calls
+          <code>service.add(candidate)</code>.
+        </li>
+        <li>
+          <a
+            href="../backend/src/main/java/terucare/service/ExpenseService.java"
+            >ExpenseService.add</a
+          >, line 115: <code>validate</code> checks date, amount, category and
+          description. Errors produce a 400 response. Otherwise
+          <code>uniqueId</code> selects an ID and a rounded expense is created.
+        </li>
+        <li>
+          <code>index(expense)</code> inserts its date-and-ID key into the BST,
+          stores ID → expense in the hash table, and updates the category total.
+          <code>recordAdd</code> pushes an undo record;
+          <code>store.save(listAll())</code> writes the current list to disk.
+        </li>
+        <li>
+          The server returns the saved expense. The frontend adds it to state,
+          enables undo and shows a notification. An API failure displays its
+          error instead.
+        </li>
+      </ol>
+      <details>
+        <summary>Read the important statements in order</summary>
+        <ol>
+          <li>
+            <a href="../src/App.tsx">App.tsx</a>: the button runs
+            <code>setShowModal(true)</code>;
+            <code>onAdd={addExpense}</code> passes the hook function to the
+            modal.
+          </li>
+          <li>
+            <a href="../src/components/AddExpenseModal.tsx"
+              >AddExpenseModal.tsx</a
+            >
+            lines 12–24: <code>validate()</code> checks amount and description;
+            <code>preventDefault()</code> prevents a page reload;
+            <code>uid()</code>, <code>Number()</code> and
+            <code>trim()</code> prepare the values;
+            <code>onAdd(...)</code> starts the request and
+            <code>onClose()</code> closes the form immediately.
+          </li>
+          <li>
+            <a href="../src/api.ts">api.ts</a> line 55:
+            <code>JSON.stringify(expense)</code> prepares the body and
+            <code>request</code> at line 20 sends POST, parses JSON, and throws
+            an error for an unsuccessful response.
+          </li>
+          <li>
+            <a href="../backend/src/main/java/terucare/server/ApiServer.java"
+              >ApiServer.java</a
+            >: the POST route calls <code>readJsonObject</code>;
+            <code>new Expense</code> makes a candidate;
+            <code>service.add(candidate)</code> executes the business logic;
+            <code>respond(..., 201, ...)</code> returns the result.
+          </li>
+          <li>
+            <a
+              href="../backend/src/main/java/terucare/service/ExpenseService.java"
+              >ExpenseService.java</a
+            >
+            line 115: validate, reject errors, pick a unique ID, round the
+            amount, index the expense, record the add, save the full list, and
+            return the expense.
+          </li>
+          <li>
+            <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> line 32: on
+            success <code>setExpenses</code> adds the returned item,
+            <code>setCanUndo(true)</code> enables undo, and
+            <code>notify</code> shows a message; on failure
+            <code>showError</code> displays the error.
+          </li>
+        </ol>
+        <p>
+          Example: Food + Nu. 100 causes the Food total to increase by 100. The
+          exact value returned by the backend may have a different ID or rounded
+          amount.
+        </p>
+      </details>
+    </section>
+    <section id="actions">
+      <h2>4. Delete, undo and clear</h2>
+      <ol>
+        <li>
+          Delete: the view calls <code>onDelete(id)</code> →
+          <code>useExpenses.deleteExpense</code> → DELETE
+          <code>/expenses/{id}</code> → <code>ExpenseService.delete</code>. The
+          service looks up the ID, calls <code>unindex</code>, records DELETE on
+          the stack, and saves. The frontend removes the row after success.
+        </li>
+        <li>
+          Undo: <code>undoLast</code> → POST <code>/undo</code> →
+          <code>ExpenseService.undo</code> → <code>UndoManager.undo</code> →
+          <code>Stack.pop</code>. An ADD is reversed by <code>unindex</code>; a
+          DELETE is reversed by <code>index</code>, unless its ID/key already
+          exists. The service saves and returns the action so the UI can update.
+        </li>
+        <li>
+          Clear: <code>clearAll</code> → DELETE <code>/expenses</code> →
+          <code>ExpenseService.clearAll</code>. It clears the tree, hash tables
+          and undo stack, then saves the empty list. The UI clears its state
+          after success.
+        </li>
+      </ol>
+      <details>
+        <summary>Delete: function-by-function</summary>
+        <ol>
+          <li>
+            <a href="../src/views/TransactionsView.tsx">TransactionsView.tsx</a>
+            or
+            <a href="../src/views/DashboardView.tsx">DashboardView.tsx</a> calls
+            <code>onDelete(exp.id)</code>.
+          </li>
+          <li>
+            <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> line 44
+            calls <code>api.deleteExpense(id)</code>;
+            <a href="../src/api.ts">api.ts</a> line 63 sends DELETE to the
+            encoded ID path.
+          </li>
+          <li>
+            <a href="../backend/src/main/java/terucare/server/ApiServer.java"
+              >ApiServer.route</a
+            >
+            decodes the ID and calls <code>service.delete(id)</code>. A missing
+            expense gives a 404; otherwise the server returns the deleted
+            expense.
+          </li>
+          <li>
+            <a
+              href="../backend/src/main/java/terucare/service/ExpenseService.java"
+              >ExpenseService.java</a
+            >
+            line 131: <code>byId.get</code> finds the expense;
+            <code>unindex</code> removes it from the tree and hash tables,
+            <code>recordDelete</code> pushes the undo record, and
+            <code>save(listAll())</code> writes the result.
+          </li>
+          <li>
+            On success the hook filters the ID out of React state. On failure it
+            shows an error and keeps the row.
+          </li>
+        </ol>
+      </details>
+      <details>
+        <summary>Undo: both possible branches</summary>
+        <ol>
+          <li>
+            The hook at
+            <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> line 55
+            calls <code>api.undoLast()</code>;
+            <a href="../src/api.ts">api.ts</a> line 68 sends POST
+            <code>/undo</code>. The server calls <code>service.undo()</code>.
+          </li>
+          <li>
+            <a
+              href="../backend/src/main/java/terucare/service/ExpenseService.java"
+              >ExpenseService.java</a
+            >
+            line 143 calls <code>undoManager.undo()</code>, which calls
+            <code>Stack.pop()</code>. No record means a 404 response.
+          </li>
+          <li>
+            An ADD record calls <code>unindex</code> and returns
+            <code>removed</code>. A DELETE record calls <code>index</code> and
+            returns <code>restored</code>, unless the ID or tree key is
+            occupied; then it returns <code>skipped</code>.
+          </li>
+          <li>
+            The service saves successful reversals. The hook removes or restores
+            the returned expense and sets <code>canUndo</code> from the
+            response. Undo history is in memory and is empty after a backend
+            restart.
+          </li>
+        </ol>
+      </details>
+      <details>
+        <summary>Clear: function-by-function</summary>
+        <ol>
+          <li>
+            The sidebar calls <code>onClear</code>, passed from
+            <a href="../src/App.tsx">App.tsx</a> as the hook's
+            <code>clearAll</code>.
+          </li>
+          <li>
+            <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> line 68
+            calls <code>clearAllExpenses()</code>;
+            <a href="../src/api.ts">api.ts</a> line 72 sends DELETE
+            <code>/expenses</code>.
+          </li>
+          <li>
+            The collection route calls
+            <a
+              href="../backend/src/main/java/terucare/service/ExpenseService.java"
+              >clearAll()</a
+            >
+            at line 165. It clears the tree, both hash tables, and the undo
+            stack, then saves an empty list.
+          </li>
+          <li>
+            The hook clears the displayed state and disables undo only after a
+            successful response. Clear itself cannot be undone.
+          </li>
+        </ol>
+      </details>
+    </section>
+    <section id="search">
+      <h2>5. Search and category filter</h2>
+      <ol>
+        <li>
+          <a href="../src/views/TransactionsView.tsx">TransactionsView.tsx</a>
+          lines 10–19 keeps the selected category and search text in state.
+        </li>
+        <li>
+          <code>useMemo</code> reruns when expenses, category, or search change.
+          It converts the query to lowercase, then
+          <code>expenses.filter</code> keeps rows matching both the category and
+          the lowercase description.
+        </li>
+        <li>
+          The view renders matching rows and adds their amounts for the
+          displayed total. This happens in the browser; the screen does not call
+          the backend range endpoint.
+        </li>
+      </ol>
+      <details>
+        <summary>Read the filter statements in order</summary>
+        <ol>
+          <li>
+            <code>useState("All")</code> starts with every category;
+            <code>useState("")</code> starts with an empty query.
+          </li>
+          <li>
+            Typing calls <code>setSearch(e.target.value)</code>. Clicking a
+            category calls <code>setFilterCat</code>. React renders again and
+            <code>useMemo</code> recalculates the list.
+          </li>
+          <li>
+            <code>search.toLowerCase()</code> makes the query case-insensitive.
+            For each expense, <code>matchCat</code> checks the selected category
+            and <code>matchSearch</code> checks whether the description contains
+            the query.
+          </li>
+          <li>
+            <code>matchCat &amp;&amp; matchSearch</code> includes a row only
+            when both conditions are true. <code>filtered.map</code> renders the
+            rows; <code>filtered.reduce</code> adds their amounts.
+          </li>
+          <li>
+            If no row matches, the view shows “No transactions found”. Clearing
+            the search sets the query back to an empty string.
+          </li>
+        </ol>
+      </details>
+    </section>
+    <section id="dashboard">
+      <h2>6. Dashboard totals and charts</h2>
+      <ol>
+        <li>
+          <a href="../src/views/DashboardView.tsx">DashboardView.tsx</a> line 19
+          loops over the current expense array, collecting overall, category,
+          date, and selected-month totals.
+        </li>
+        <li>
+          It sorts the category totals to prepare donut data and the top
+          category. It calculates the average and transforms the month's daily
+          totals for the trend chart.
+        </li>
+        <li>
+          The later <code>insights</code> calculation finds the largest expense,
+          busiest day, daily pace, and top category share.
+          <a href="../src/components/Charts.tsx">Charts.tsx</a> renders the
+          prepared data.
+        </li>
+      </ol>
+      <details>
+        <summary>Follow each calculation</summary>
+        <ol>
+          <li>
+            <code>monthKey</code> uses the first expense's date or today's date
+            if the list is empty. It is the month of the first item, not
+            necessarily the current month.
+          </li>
+          <li>
+            Inside <code>useMemo</code>, the loop adds each amount to
+            <code>total</code>, <code>categories</code>, and <code>days</code>;
+            if the date starts with <code>monthKey</code>, it also adds to
+            <code>thisMonth</code> and <code>monthDays</code>.
+          </li>
+          <li>
+            <code>Object.entries(categories)</code> creates the donut slices;
+            <code>sort</code> puts the biggest first. The first slice supplies
+            <code>topCat</code> and <code>topAmount</code>.
+          </li>
+          <li>
+            <code>expenses.reduce</code> finds the biggest expense; day totals
+            find the busiest day and active-day count. The JSX sends these
+            values to cards, charts and insights.
+          </li>
+          <li>
+            If there are no expenses, the view shows either the empty state or
+            the backend-unreachable message instead of the charts.
+          </li>
+        </ol>
+      </details>
+      <p>
+        The dashboard computes these values locally; the backend also has
+        separate summary and ranked-category API endpoints.
+      </p>
+    </section>
+    <section id="export">
+      <h2>7. Export CSV</h2>
+      <ol>
+        <li>
+          <a href="../src/components/Sidebar.tsx">Sidebar.tsx</a> calls
+          <code>onExport</code>, which is <code>exportCSV</code> in
+          <a href="../src/App.tsx">App.tsx</a> line 29.
+        </li>
+        <li>
+          The function creates a header and one comma-separated row per expense,
+          makes a <code>Blob</code>, creates an object URL, clicks a temporary
+          download link, revokes the URL, and shows a toast.
+        </li>
+        <li>
+          This export uses the currently loaded frontend array. It is separate
+          from the backend CSV endpoint, and the frontend code does not escape
+          commas or quotes in descriptions.
+        </li>
+      </ol>
+      <details>
+        <summary>Read export line by line</summary>
+        <ol>
+          <li>
+            <code>header</code> contains the column names.
+            <code>expenses.map</code> builds a string for each expense and
+            <code>join</code> separates rows with newlines.
+          </li>
+          <li>
+            <code>new Blob</code> turns the header and rows into downloadable
+            CSV data. <code>URL.createObjectURL</code> makes a temporary browser
+            URL.
+          </li>
+          <li>
+            <code>document.createElement("a")</code> makes a link; setting
+            <code>download</code> chooses the filename;
+            <code>a.click()</code> starts the download.
+          </li>
+          <li>
+            <code>URL.revokeObjectURL</code> releases the temporary URL and
+            <code>notify</code> shows “CSV exported”. No Java API call is made
+            for this button.
+          </li>
+        </ol>
+      </details>
+    </section>
+    <section id="navigation">
+      <h2>Navigation, shortcuts and notifications</h2>
+      <ol>
+        <li>
+          In <a href="../src/App.tsx">App.tsx</a>, <code>view</code> stores
+          either <code>dashboard</code> or <code>transactions</code>. The
+          sidebar and mobile buttons call <code>setView</code>; the conditional
+          in <code>App</code> then renders the selected view.
+        </li>
+        <li>
+          <code>showModal</code> controls whether
+          <code>AddExpenseModal</code> is rendered. Add buttons set it to true;
+          the modal's close handler sets it to false.
+        </li>
+        <li>
+          The keyboard <code>useEffect</code> registers a
+          <code>keydown</code> handler. Ctrl/Cmd+N opens the form, Ctrl/Cmd+Z
+          calls <code>undoLast</code>, and Escape closes the form. The effect
+          removes its listener when it is cleaned up.
+        </li>
+        <li>
+          <code>notify</code> adds a message with an ID to <code>toasts</code>.
+          <a href="../src/components/Toast.tsx">Toast.tsx</a> displays it and
+          calls the provided dismissal handler;
+          <code>dismissToast</code> removes the matching ID from state.
+        </li>
+      </ol>
+    </section>
+    <section id="queries">
+      <h2>8. Backend date search and category ranking</h2>
+      <ol>
+        <li>
+          The range route in
+          <a href="../backend/src/main/java/terucare/server/ApiServer.java"
+            >ApiServer.java</a
+          >
+          passes the dates to
+          <a
+            href="../backend/src/main/java/terucare/service/ExpenseService.java"
+            >searchByDateRange</a
+          >
+          line 62. It validates both dates and their order, then calls
+          <code>rangeSearch</code> with inclusive date bounds.
+        </li>
+        <li>
+          The BST skips branches outside the bounds and returns matches in
+          ascending key order. The route can also filter by category.
+        </li>
+        <li>
+          The ranked-categories route calls <code>rankedCategories</code> at
+          service line 77. It reads category totals from the hash table and
+          calls <code>MergeSort.sort</code> with a descending comparator.
+        </li>
+        <li>
+          <code>summary</code> at line 87 traverses expenses for the total and
+          uses the ranked results for the top category. These API routes exist
+          independently of the current browser-side filters and dashboard
+          calculations.
+        </li>
+      </ol>
+      <details>
+        <summary>Follow date search and ranking step by step</summary>
+        <ol>
+          <li>
+            <code
+              >GET /api/expenses/range?from=2020-01-01&amp;to=2020-01-31</code
+            >
+            enters <code>ApiServer.handle</code>, then <code>route</code>.
+            <code>parseQuery</code> decodes the parameters.
+          </li>
+          <li>
+            <code>parseDate</code> checks each date; an invalid date or reversed
+            range produces an error. The upper key appends the highest character
+            so IDs on the last date are included.
+          </li>
+          <li>
+            <a
+              href="../backend/src/main/java/terucare/dsa/BinarySearchTree.java"
+              >BinarySearchTree.rangeSearch</a
+            >
+            line 153 goes left only if that branch can contain a match, collects
+            matching nodes, and goes right only if that branch can contain a
+            match.
+          </li>
+          <li>
+            <code>GET /api/categories/ranked</code> calls
+            <code>rankedCategories</code>. The service collects category keys
+            and totals, then
+            <a href="../backend/src/main/java/terucare/dsa/MergeSort.java"
+              >MergeSort.sort</a
+            >
+            splits and merges the entries using a descending comparator.
+          </li>
+          <li>
+            The route adds a percentage for each category and responds with
+            JSON. <code>GET /api/summary</code> calls <code>summary</code>,
+            which also calls <code>rankedCategories</code> and computes count,
+            total, average and undo state.
+          </li>
+        </ol>
+      </details>
+    </section>
+    <section id="structures">
+      <h2>9. Data structures and calculations</h2>
+      <details open>
+        <summary>BST: dates and range search</summary>
+        <p>
+          <a href="../backend/src/main/java/terucare/dsa/BinarySearchTree.java"
+            >BinarySearchTree.java</a
+          >: <code>insert</code> compares the new key with the current node and
+          moves left or right until it finds an empty child. Duplicate keys
+          return false. <code>delete</code> handles zero, one or two children;
+          the two-child case uses the smallest node in the right subtree.
+          <code>rangeSearch</code> visits only subtrees that can contain
+          matching keys. Keys use ISO date + ID, so string order follows date
+          order.
+        </p>
+      </details>
+      <details>
+        <summary>Hash table: ID and category lookup</summary>
+        <p>
+          <a href="../backend/src/main/java/terucare/dsa/HashTable.java"
+            >HashTable.java</a
+          >: <code>indexOf</code> maps a key to a bucket; <code>put</code>,
+          <code>get</code>, and <code>remove</code> walk the bucket’s linked
+          chain. <code>resize</code> doubles the bucket array and re-inserts
+          entries when the load threshold is reached.
+        </p>
+      </details>
+      <details>
+        <summary>Stack: undo history</summary>
+        <p>
+          <a href="../backend/src/main/java/terucare/dsa/Stack.java"
+            >Stack.java</a
+          >: <code>push</code> links a new node above the old top;
+          <code>pop</code> returns the top value and moves top to the node
+          below.
+          <a href="../backend/src/main/java/terucare/service/UndoManager.java"
+            >UndoManager</a
+          >
+          stores the operation type and expense together.
+        </p>
+      </details>
+      <details>
+        <summary>Merge sort: category ranking</summary>
+        <p>
+          <a href="../backend/src/main/java/terucare/dsa/MergeSort.java"
+            >MergeSort.java</a
+          >: <code>sort</code> copies the input; <code>mergeSort</code> splits
+          it recursively until each part has at most one item;
+          <code>merge</code> compares the fronts of the two sorted halves and
+          combines them. <code>rankedCategories</code> supplies a descending
+          comparator.
+        </p>
+      </details>
+      <details>
+        <summary>File storage and frontend charts</summary>
+        <p>
+          <a href="../backend/src/main/java/terucare/store/FileStore.java"
+            >FileStore.java</a
+          >
+          loads JSON at startup and saves the full list via a temporary file and
+          move.
+          <a href="../src/views/DashboardView.tsx">DashboardView.tsx</a>
+          calculates totals, daily data, category data and insights from the
+          frontend expense array;
+          <a href="../src/views/TransactionsView.tsx">TransactionsView.tsx</a>
+          filters that array by category and search text.
+        </p>
+      </details>
+    </section>
+    <section id="errors">
+      <h2>10. Errors, persistence and important differences</h2>
+      <ul>
+        <li>
+          Frontend form validation stops submission for an empty description or
+          non-positive amount. Backend validation also checks date, category,
+          the maximum amount and description length.
+        </li>
+        <li>
+          The modal closes immediately after starting the request. If the server
+          rejects it or the network fails, the hook shows an error notification.
+        </li>
+        <li>
+          <code>FileStore.save</code> writes a temporary file before moving it
+          into place. Its current catch block logs an I/O error instead of
+          returning it to the API, so an API success does not guarantee the file
+          was saved.
+        </li>
+        <li>
+          At startup, <code>FileStore.load</code> reads the file and the service
+          rebuilds its indexes. The undo stack is not loaded from disk.
+        </li>
+      </ul>
+    </section>
+    <p>
+      <small
+        >Line numbers describe the current source and may move after later
+        edits. Open a file in your editor to step through every statement or set
+        breakpoints.</small
+      >
+    </p>
+  </body>
+</html>

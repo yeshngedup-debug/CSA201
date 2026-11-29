@@ -9,32 +9,34 @@ import terucare.model.Expense;
  */
 public class UndoManager {
 
-    public enum OpType { ADD, DELETE }
+  public enum OpType {
+    ADD,
+    DELETE,
+  }
 
-    /** One entry of the undo stack: what happened, and to which expense. */
-    public record UndoRecord(OpType type, Expense expense) {
-    }
+  /** One entry of the undo stack: what happened, and to which expense. */
+  public record UndoRecord(OpType type, Expense expense) {}
 
-    private final Stack<UndoRecord> history = new Stack<>();
+  private final Stack<UndoRecord> history = new Stack<>();
 
-    public void recordAdd(Expense expense) {
-        history.push(new UndoRecord(OpType.ADD, expense));
-    }
+  public void recordAdd(Expense expense) {
+    history.push(new UndoRecord(OpType.ADD, expense));
+  }
 
-    public void recordDelete(Expense expense) {
-        history.push(new UndoRecord(OpType.DELETE, expense));
-    }
+  public void recordDelete(Expense expense) {
+    history.push(new UndoRecord(OpType.DELETE, expense));
+  }
 
-    /** Pop the most recent operation, or null when there is nothing to undo. */
-    public UndoRecord undo() {
-        return history.pop();
-    }
+  /** Pop the most recent operation, or null when there is nothing to undo. */
+  public UndoRecord undo() {
+    return history.pop();
+  }
 
-    public boolean canUndo() {
-        return !history.isEmpty();
-    }
+  public boolean canUndo() {
+    return !history.isEmpty();
+  }
 
-    public void clear() {
-        history.clear();
-    }
+  public void clear() {
+    history.clear();
+  }
 }
