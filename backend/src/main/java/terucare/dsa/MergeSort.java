@@ -29,14 +29,8 @@ public final class MergeSort {
 
     // * Divide the list into two halves and sort each half.
     int mid = items.size() / 2;
-    List<T> left = mergeSort(
-      new ArrayList<>(items.subList(0, mid)),
-      comparator
-    );
-    List<T> right = mergeSort(
-      new ArrayList<>(items.subList(mid, items.size())),
-      comparator
-    );
+    List<T> left = mergeSort(items.subList(0, mid), comparator);
+    List<T> right = mergeSort(items.subList(mid, items.size()), comparator);
 
     // * Merge the sorted halves into one list.
     return merge(left, right, comparator);
@@ -49,8 +43,8 @@ public final class MergeSort {
     Comparator<T> comparator
   ) {
     List<T> result = new ArrayList<>(left.size() + right.size());
-    int i = 0,
-      j = 0;
+    int i = 0;
+    int j = 0;
 
     while (i < left.size() && j < right.size()) {
       if (comparator.compare(left.get(i), right.get(j)) <= 0) {

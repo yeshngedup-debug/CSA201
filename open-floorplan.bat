@@ -1,6 +1,6 @@
 @echo off
 setlocal
-set "FLOORPLAN=%~dp0floorplan\index.html"
+set "FLOORPLAN=%~dp0floorplan\process.html"
 if not exist "%FLOORPLAN%" (
     echo Floorplan not found: "%FLOORPLAN%"
     pause

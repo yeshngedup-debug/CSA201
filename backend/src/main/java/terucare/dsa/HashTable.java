@@ -34,17 +34,19 @@ public class HashTable<K, V> {
 
   /** Hash function: force the hashCode positive, then mod by table length. */
   private int indexOf(K key) {
+    if (key == null) {
+      throw new IllegalArgumentException("HashTable key cannot be null");
+    }
     return (key.hashCode() & 0x7fffffff) % table.length;
   }
 
   /** Insert or replace the value for a key. Returns the previous value, or null. */
   public V put(K key, V value) {
-    if (key == null) throw new IllegalArgumentException(
-      "HashTable key cannot be null"
-    );
-    if (size >= table.length * MAX_LOAD_FACTOR) resize();
-
     int index = indexOf(key);
+    if (size >= table.length * MAX_LOAD_FACTOR) {
+      resize();
+      index = indexOf(key);
+    }
     for (Entry<K, V> e = table[index]; e != null; e = e.next) {
       if (e.key.equals(key)) {
         // key already present -> replace
@@ -61,9 +63,6 @@ public class HashTable<K, V> {
 
   /** Look up a value by key. Returns null when the key is absent. */
   public V get(K key) {
-    if (key == null) throw new IllegalArgumentException(
-      "HashTable key cannot be null"
-    );
     int index = indexOf(key);
     for (Entry<K, V> e = table[index]; e != null; e = e.next) {
       if (e.key.equals(key)) return e.value;
@@ -77,19 +76,21 @@ public class HashTable<K, V> {
 
   /** Remove a key. Returns the removed value, or null when absent. */
   public V remove(K key) {
-    if (key == null) throw new IllegalArgumentException(
-      "HashTable key cannot be null"
-    );
     int index = indexOf(key);
-    Entry<K, V> prev = null;
-    for (Entry<K, V> e = table[index]; e != null; prev = e, e = e.next) {
-      if (e.key.equals(key)) {
-        if (prev == null) table[index] = e.next;
-        // head of the chain
-        else prev.next = e.next; // middle / tail
+    Entry<K, V> previous = null;
+    Entry<K, V> current = table[index];
+    while (current != null) {
+      if (current.key.equals(key)) {
+        if (previous == null) {
+          table[index] = current.next;
+        } else {
+          previous.next = current.next;
+        }
         size--;
-        return e.value;
+        return current.value;
       }
+      previous = current;
+      current = current.next;
     }
     return null;
   }

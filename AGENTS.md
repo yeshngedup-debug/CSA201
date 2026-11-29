@@ -57,7 +57,7 @@ A Vite development server is **already running** on `$PORT` (default 8443). You 
 - `src/views/` - Full-page views: `DashboardView`, `TransactionsView`
 - `backend/` - Java REST API (DSA: Hash Table, BST, Stack, Merge Sort) — see `backend/README.md`
 - `docs/` - Project documents (CSA201 brief, superpowers plans/specs)
-- `floorplan/` - Interactive architecture map of the codebase (`floorplan/index.html`)
+- `floorplan/process.html` - Guide to the backend and frontend workflows
 - `src/index.css` - Global CSS entrypoint with Tailwind CSS v4 and custom theme tokens
 - `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
 - `package.json` - Project dependencies and build, dev, preview, and formatting scripts
