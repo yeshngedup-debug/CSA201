@@ -5,20 +5,9 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Merge Sort implemented from scratch (no Arrays.sort / Collections.sort).
- *
- * Divide and conquer:
- *   1. DIVIDE  the list into two halves,
- *   2. CONQUER sort each half recursively,
- *   3. COMBINE merge the two sorted halves back together.
- *
- * Time complexity:  O(n log n) in the best, average AND worst case.
- * Space complexity: O(n) for the temporary merge buffers.
- * The sort is stable (equal elements keep their relative order).
- *
- * Used by Teru Care for Functional Requirement 8: "Rank spending categories
- * using a Sorting Algorithm" — the dashboard's Top Category and ranked
- * Category Breakdown come straight out of this method.
+ * Sorts category totals for the backend ranking endpoint. It splits the list,
+ * sorts each half, then merges them. Equal values keep their original order.
+ * Time: O(n log n); extra space: O(n).
  */
 public final class MergeSort {
 
@@ -28,20 +17,19 @@ public final class MergeSort {
 
     /** Returns a NEW sorted list; the input list is not modified. */
     public static <T> List<T> sort(List<T> input, Comparator<T> comparator) {
-        if (input.size() <= 1) return new ArrayList<>(input);
         return mergeSort(new ArrayList<>(input), comparator);
     }
 
     private static <T> List<T> mergeSort(List<T> items, Comparator<T> comparator) {
-        // Base case: a list of 0 or 1 elements is already sorted.
+        // * A list with zero or one item is already sorted.
         if (items.size() <= 1) return items;
 
-        // DIVIDE
+        // * Divide the list into two halves and sort each half.
         int mid = items.size() / 2;
         List<T> left = mergeSort(new ArrayList<>(items.subList(0, mid)), comparator);
         List<T> right = mergeSort(new ArrayList<>(items.subList(mid, items.size())), comparator);
 
-        // COMBINE
+        // * Merge the sorted halves into one list.
         return merge(left, right, comparator);
     }
 

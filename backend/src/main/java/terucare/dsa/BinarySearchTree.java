@@ -4,24 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A Binary Search Tree implemented from scratch (no java.util.TreeMap).
- *
- * The tree is keyed by a String. For Teru Care the key is  "date|id"
- * (e.g. "2026-09-03|a1b2c3d4"). Because ISO dates sort lexicographically the
- * same way they sort chronologically, an in-order traversal yields the
- * transactions ordered by date — which is exactly Functional Requirement 6
- * ("Store transactions according to date using a Binary Search Tree").
- *
- * Operations and average complexities (O(h), h = tree height):
- *   insert      O(log n)   delete      O(log n)
- *   find        O(log n)   inOrder     O(n)
- *   rangeSearch O(log n + m), m = number of matches (pruned recursion)
+ * Stores expenses in a binary search tree using a "date|id" key.
+ * ISO dates sort in date order, and the ID distinguishes same-day expenses.
+ * Searching, inserting, and deleting take O(h), where h is the tree height.
+ * The tree is not self-balancing, so h can grow to the number of entries.
  */
 public class BinarySearchTree<T> {
 
     private static final class Node<T> {
-        final String key;
-        final T payload;
+        String key;
+        T payload;
         Node<T> left;
         Node<T> right;
 
@@ -35,22 +27,39 @@ public class BinarySearchTree<T> {
     private int size;
 
     public int size() { return size; }
-    public boolean isEmpty() { return root == null; }
 
-    /** Insert a payload under a unique key. Ignored (returns false) if the key already exists. */
+    /**
+     * Compare the key, walk left or right, and insert at the first empty spot.
+     * Return false if the key already exists.
+     */
     public boolean insert(String key, T payload) {
-        if (contains(key)) return false;
-        root = insert(root, key, payload);
-        size++;
-        return true;
-    }
+        Node<T> node = new Node<>(key, payload);
+        if (root == null) {
+            root = node;
+            size++;
+            return true;
+        }
 
-    private Node<T> insert(Node<T> node, String key, T payload) {
-        if (node == null) return new Node<>(key, payload);
-        int cmp = key.compareTo(node.key);
-        if (cmp < 0) node.left = insert(node.left, key, payload);
-        else if (cmp > 0) node.right = insert(node.right, key, payload);
-        return node;
+        Node<T> current = root;
+        while (true) {
+            int comparison = key.compareTo(current.key);
+            if (comparison == 0) return false;
+            if (comparison < 0) {
+                if (current.left == null) {
+                    current.left = node;
+                    size++;
+                    return true;
+                }
+                current = current.left;
+            } else {
+                if (current.right == null) {
+                    current.right = node;
+                    size++;
+                    return true;
+                }
+                current = current.right;
+            }
+        }
     }
 
     public boolean contains(String key) {
@@ -77,41 +86,28 @@ public class BinarySearchTree<T> {
      * Returns the removed payload, or null when the key was not present.
      */
     public T delete(String key) {
-        Holder removed = new Holder();
-        root = delete(root, key, removed);
-        if (removed.value != null) size--;
-        @SuppressWarnings("unchecked")
-        T result = (T) removed.value;
-        return result;
+        T removed = find(key);
+        if (removed == null) return null;
+        root = delete(root, key);
+        size--;
+        return removed;
     }
 
-    /** Tiny mutable box so the recursive delete can hand back the removed payload. */
-    private static final class Holder {
-        Object value;
-    }
-
-    private Node<T> delete(Node<T> node, String key, Holder removed) {
+    private Node<T> delete(Node<T> node, String key) {
         if (node == null) return null;
         int cmp = key.compareTo(node.key);
         if (cmp < 0) {
-            node.left = delete(node.left, key, removed);
+            node.left = delete(node.left, key);
         } else if (cmp > 0) {
-            node.right = delete(node.right, key, removed);
+            node.right = delete(node.right, key);
         } else {
-            removed.value = node.payload;
             if (node.left == null) return node.right;   // cases 1 and 2
             if (node.right == null) return node.left;   // case 2
-            // case 3: replace this node with its in-order successor
-            // (the smallest key in the right subtree), then remove the
-            // successor from the right subtree.
-            Node<T> left = node.left;
-            Node<T> right = node.right;
-            Node<T> successor = min(right);
-            Node<T> replacement = new Node<>(successor.key, successor.payload);
-            replacement.left = left;
-            Holder ignored = new Holder();
-            replacement.right = delete(right, successor.key, ignored);
-            node = replacement;
+            // * Two children: copy the smallest node from the right subtree.
+            Node<T> successor = min(node.right);
+            node.key = successor.key;
+            node.payload = successor.payload;
+            node.right = delete(node.right, successor.key);
         }
         return node;
     }

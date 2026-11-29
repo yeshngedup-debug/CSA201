@@ -103,18 +103,6 @@ pops the most recent record and reverses it:
 | `dsa/Stack.java` | singly linked LIFO stack | push/pop/peek O(1) |
 | `dsa/MergeSort.java` | stable merge sort | O(n log n) worst case, O(n) extra space |
 
-## Testing
-
-An end-to-end API suite was run against the live server covering: seeding,
-add, validation failures, delete, undo-both-directions, duplicate ids, range
-search, ranking order, summary math, clear-all, and persistence across
-restart. 24/24 passing.
-
-> JUnit 4 unit tests are in `test/terucare/dsa/` (HashTable, BinarySearchTree,
-> Stack, MergeSort + MergeSortStability) and `test/terucare/service/ExpenseServiceTest.java`.
-> Run with `backend/run-tests.bat` using the JUnit 4 jar from Gradle's wrapper cache
-> (`gradle-8.14.3/lib/junit-4.13.2.jar`). No Maven/Gradle required.
-> Endpoints: `/api/health`, `/api/expenses`, `/api/expenses/range`, `/api/expenses/export`
-> (CSV), `/api/categories/ranked`, `/api/summary`, `/api/stats`, `/api/undo`.
-> Optional note on POST body; category filter on range (`?category=`); case-insensitive
-> description search (`?q=`); all JSON errors consistent.
+The API also provides `/api/expenses/export` (CSV) and `/api/stats`.
+The range endpoint accepts an optional category filter, and the expense list
+accepts a case-insensitive description search (`?q=`).

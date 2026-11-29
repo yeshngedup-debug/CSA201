@@ -25,8 +25,7 @@ export interface Insight {
   text: string;
 }
 
-// The backend stores expenses as ApiExpense; the shape matches Expense
-// (category is a plain string there), so conversion is a safe cast.
+// ! This cast assumes the backend returns one of the supported categories.
 export function fromApi(e: ApiExpense): Expense {
-  return e as unknown as Expense;
+  return { ...e, category: e.category as Category };
 }

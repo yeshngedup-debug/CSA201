@@ -1,17 +1,4 @@
-/**
- * Teru Care Java backend client.
- *
- * All data lives in the Java backend (BST + HashTable + Stack + MergeSort)
- * which persists to backend/data/expenses.json. The React app is purely a
- * view: every add / delete / undo / clear goes through these calls.
- *
- * The backend must be running: backend\run.bat (listens on port 8090)
- * In dev/preview the requests hit this same origin and Vite's /api proxy
- * (vite.config.ts) forwards them to the backend, so no CORS is involved.
- * Override the URL with VITE_API_URL when running against a different host
- * (e.g. the deployed API URL on Vercel, including the /api suffix).
- */
-
+// * Use the configured API URL, or Vite's /api proxy during development.
 const API_BASE: string = import.meta.env.VITE_API_URL ?? "/api";
 
 export interface ApiExpense {
@@ -40,13 +27,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new ApiError("Cannot reach the Java backend — is it running? Start it with backend\\run.bat");
   }
-  let body: unknown = null;
-  try { body = await res.json(); } catch { /* 204 responses */ }
+  // * Read the response and turn backend errors into a message for the user.
+  const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const message =
-      body && typeof body === "object" && "error" in body && typeof (body as { error: unknown }).error === "string"
-        ? (body as { error: string }).error
-        : `Request failed (${res.status})`;
+    const error = body && typeof body === "object" && "error" in body ? body.error : null;
+    const message = typeof error === "string" ? error : `Request failed (${res.status})`;
     throw new ApiError(message);
   }
   return body as T;
@@ -67,22 +52,23 @@ export function fetchExpenses(): Promise<ExpenseListResponse> {
   return request<ExpenseListResponse>("/expenses");
 }
 
-export function addExpense(expense: Omit<ApiExpense, "id"> & { id?: string }): Promise<ApiExpense> {
-  return request<{ expense: ApiExpense }>("/expenses", {
+export async function addExpense(expense: Omit<ApiExpense, "id"> & { id?: string }): Promise<ApiExpense> {
+  const result = await request<{ expense: ApiExpense }>("/expenses", {
     method: "POST",
     body: JSON.stringify(expense),
-  }).then(r => r.expense);
+  });
+  return result.expense;
 }
 
-export function deleteExpense(id: string): Promise<ApiExpense> {
-  return request<{ expense: ApiExpense }>(`/expenses/${encodeURIComponent(id)}`, { method: "DELETE" })
-    .then(r => r.expense);
+export async function deleteExpense(id: string): Promise<ApiExpense> {
+  const result = await request<{ expense: ApiExpense }>(`/expenses/${encodeURIComponent(id)}`, { method: "DELETE" });
+  return result.expense;
 }
 
 export function undoLast(): Promise<UndoResponse> {
   return request<UndoResponse>("/undo", { method: "POST" });
 }
 
-export function clearAllExpenses(): Promise<void> {
-  return request<{ cleared: boolean }>("/expenses", { method: "DELETE" }).then(() => undefined);
+export async function clearAllExpenses(): Promise<void> {
+  await request<{ cleared: boolean }>("/expenses", { method: "DELETE" });
 }

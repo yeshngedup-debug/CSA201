@@ -16,34 +16,46 @@ export function DashboardView({ expenses, monthLabel, apiOffline, onAdd, onDelet
 }) {
   const monthKey = (expenses[0]?.date ?? today()).slice(0, 7);
 
-  const stats = useMemo(() => {
-    const total = expenses.reduce((s, e) => s + e.amount, 0);
-    const thisMonth = expenses.filter(e => e.date.startsWith(monthKey)).reduce((s, e) => s + e.amount, 0);
-    const avg = expenses.length > 0 ? Math.round(total / expenses.length) : 0;
-    const top = Object.entries(expenses.reduce((acc, e) => { acc[e.category] = (acc[e.category] || 0) + e.amount; return acc; }, {} as Record<string, number>))
-      .sort((a, b) => b[1] - a[1])[0];
-    return { total, thisMonth, avg, topCat: top?.[0] || "—", topAmount: top?.[1] || 0 };
-  }, [expenses, monthKey]);
-
-  const dailyData = useMemo(() => {
+  const { stats, dailyData, pieData, dayTotals } = useMemo(() => {
+    // * Collect totals for the cards, charts, and insights in one pass.
+    const categories: Record<string, number> = {};
     const days: Record<string, number> = {};
-    expenses.filter(e => e.date.startsWith(monthKey)).forEach(e => { days[e.date] = (days[e.date] || 0) + e.amount; });
-    return Object.entries(days).map(([date, amount]) => ({ date: date.slice(5), amount }));
-  }, [expenses, monthKey]);
+    const monthDays: Record<string, number> = {};
+    let total = 0;
+    let thisMonth = 0;
 
-  const pieData = useMemo(() => {
-    const map: Record<string, number> = {};
-    expenses.forEach(e => { map[e.category] = (map[e.category] || 0) + e.amount; });
-    return Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
-  }, [expenses]);
+    for (const expense of expenses) {
+      total += expense.amount;
+      categories[expense.category] = (categories[expense.category] || 0) + expense.amount;
+      days[expense.date] = (days[expense.date] || 0) + expense.amount;
+      if (expense.date.startsWith(monthKey)) {
+        thisMonth += expense.amount;
+        monthDays[expense.date] = (monthDays[expense.date] || 0) + expense.amount;
+      }
+    }
+
+    const pieData = Object.entries(categories)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+    return {
+      stats: {
+        total,
+        thisMonth,
+        avg: expenses.length ? Math.round(total / expenses.length) : 0,
+        topCat: pieData[0]?.name || "—",
+        topAmount: pieData[0]?.value || 0,
+      },
+      dailyData: Object.entries(monthDays).map(([date, amount]) => ({ date: date.slice(5), amount })),
+      pieData,
+      dayTotals: days,
+    };
+  }, [expenses, monthKey]);
 
   const insights = useMemo<Insight[]>(() => {
     if (expenses.length === 0) return [];
     const biggest = expenses.reduce((a, b) => (b.amount > a.amount ? b : a));
-    const dayMap: Record<string, number> = {};
-    expenses.forEach(e => { dayMap[e.date] = (dayMap[e.date] || 0) + e.amount; });
-    const busiest = Object.entries(dayMap).sort((a, b) => b[1] - a[1])[0];
-    const activeDays = Object.keys(dayMap).length;
+    const busiest = Object.entries(dayTotals).sort((a, b) => b[1] - a[1])[0];
+    const activeDays = Object.keys(dayTotals).length;
     const dailyPace = activeDays > 0 ? Math.round(stats.total / activeDays) : 0;
     const topShare = stats.total > 0 ? Math.round((stats.topAmount / stats.total) * 100) : 0;
     return [
@@ -63,7 +75,7 @@ export function DashboardView({ expenses, monthLabel, apiOffline, onAdd, onDelet
         text: `About ${formatAmount(dailyPace)} per day. Busiest day: ${formatDate(busiest[0])} (${formatAmount(busiest[1])}).`,
       },
     ];
-  }, [expenses, stats]);
+  }, [expenses, stats, dayTotals]);
 
   return (
     <div className="mx-auto max-w-[1500px]">

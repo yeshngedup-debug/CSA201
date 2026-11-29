@@ -56,7 +56,6 @@ A Vite development server is **already running** on `$PORT` (default 8443). You 
 - `src/components/` - Reusable UI: `Sidebar`, `AddExpenseModal`, `Toast`, `Footer`, `StatCard`, `InsightCard`, `Charts`
 - `src/views/` - Full-page views: `DashboardView`, `TransactionsView`
 - `backend/` - Java REST API (DSA: Hash Table, BST, Stack, Merge Sort) — see `backend/README.md`
-- `backend/src/main/java/terucare/gui/` - desktop GUI prototype (WIP)
 - `docs/` - Project documents (CSA201 brief, superpowers plans/specs)
 - `floorplan/` - Interactive architecture map of the codebase (`floorplan/index.html`)
 - `src/index.css` - Global CSS entrypoint with Tailwind CSS v4 and custom theme tokens

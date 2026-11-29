@@ -11,9 +11,11 @@ export function TransactionsView({ expenses, onDelete }: {
   const [search, setSearch] = useState("");
 
   const filtered = useMemo(() => {
+    // * Filter the loaded expenses locally by category and description.
+    const searchText = search.toLowerCase();
     return expenses.filter(e => {
       const matchCat = filterCat === "All" || e.category === filterCat;
-      const matchSearch = search === "" || e.description.toLowerCase().includes(search.toLowerCase());
+      const matchSearch = e.description.toLowerCase().includes(searchText);
       return matchCat && matchSearch;
     });
   }, [expenses, filterCat, search]);

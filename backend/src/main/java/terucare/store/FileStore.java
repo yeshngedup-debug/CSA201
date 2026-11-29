@@ -14,13 +14,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * File persistence: the whole expense list is saved to data/expenses.json
- * after every mutation and loaded back on startup, so records survive
- * restarts (Reliability requirement).
- *
- * If the file does not exist yet, the store seeds the same 12 demo
- * transactions the frontend previously shipped with, so the dashboard looks
- * identical on first run.
+ * Loads expenses from JSON at startup and saves them after each change.
+ * The default data file uses demo expenses when it does not exist.
  */
 public class FileStore {
 
@@ -30,7 +25,7 @@ public class FileStore {
         this.file = file;
     }
 
-    /** Seed data — identical to the demo set the frontend used before the backend existed. */
+    /** Example expenses for the default data file. */
     public static List<Expense> seedData() {
         List<Expense> seed = new ArrayList<>();
         seed.add(new Expense("1", "2026-09-01", 120, "Food", "Grocery run"));
@@ -49,9 +44,7 @@ public class FileStore {
     }
 
     /**
-     * Load all expenses from disk. The app seeds the default demo file on the
-     * first real backend startup, but short-lived test stores and temporary files
-     * should start empty instead of inheriting demo data.
+     * Load expenses from disk. Other file paths start empty if missing.
      */
     public List<Expense> load() {
         if (!Files.exists(file)) {
@@ -75,9 +68,7 @@ public class FileStore {
             }
             return out;
         } catch (Exception e) {
-            // Never destroy real data: move the unreadable file aside (e.g. a
-            // OneDrive sync conflict or a hand-edited row) before falling back
-            // to the seed list, so it can be recovered manually.
+            // ! Move unreadable data aside so it can be recovered manually.
             try {
                 Files.move(file, file.resolveSibling(file.getFileName() + ".bad"),
                         StandardCopyOption.REPLACE_EXISTING);
@@ -105,7 +96,7 @@ public class FileStore {
             row.put("amount", e.getAmount());
             row.put("category", e.getCategory());
             row.put("description", e.getDescription());
-            if (e.getNote() != null && !e.getNote().isBlank()) {
+            if (!e.getNote().isBlank()) {
                 row.put("note", e.getNote());
             }
             rows.add(row);
@@ -121,6 +112,7 @@ public class FileStore {
                 Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
+            // ! The error is logged; the caller is not told that saving failed.
             System.err.println("[FileStore] Could not save " + file + ": " + e.getMessage());
         }
     }

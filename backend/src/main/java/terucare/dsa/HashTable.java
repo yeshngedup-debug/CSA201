@@ -4,16 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A generic Hash Table implemented from scratch (no java.util.HashMap).
- *
- * - Collision resolution: separate chaining (each bucket is a linked list of Entry nodes).
- * - Resizing: table doubles its capacity once load factor exceeds 0.75, then every
- *   entry is re-hashed into the new bucket array.
- * - Average time complexity: O(1) for put / get / remove.
- *
- * Used by Teru Care for:
- *   1. category name -> running total spent in that category  (Functional Requirement 5)
- *   2. expense id    -> Expense record                        (O(1) lookup for delete/undo)
+ * Stores key-value pairs in buckets. Keys in the same bucket form a linked list.
+ * The table grows when it becomes 75% full. The service uses it for expense
+ * IDs and category totals. Lookup, insertion and removal are O(1) on average.
  */
 public class HashTable<K, V> {
 
@@ -37,15 +30,6 @@ public class HashTable<K, V> {
     private Entry<K, V>[] table = (Entry<K, V>[]) new Entry[DEFAULT_CAPACITY];
     private int size;
 
-    /** Number of key-value pairs currently stored. */
-    public int size() {
-        return size;
-    }
-
-    public boolean isEmpty() {
-        return size == 0;
-    }
-
     /** Hash function: force the hashCode positive, then mod by table length. */
     private int indexOf(K key) {
         return (key.hashCode() & 0x7fffffff) % table.length;
@@ -64,7 +48,7 @@ public class HashTable<K, V> {
                 return old;
             }
         }
-        // new entry: insert at the head of the chain (O(1))
+        // * Add the new entry to the front of the bucket's linked list.
         table[index] = new Entry<>(key, value, table[index]);
         size++;
         return null;
@@ -81,7 +65,6 @@ public class HashTable<K, V> {
     }
 
     public boolean containsKey(K key) {
-        if (key == null) throw new IllegalArgumentException("HashTable key cannot be null");
         return get(key) != null;
     }
 
@@ -106,15 +89,6 @@ public class HashTable<K, V> {
         List<K> out = new ArrayList<>(size);
         for (Entry<K, V> bucket : table) {
             for (Entry<K, V> e = bucket; e != null; e = e.next) out.add(e.key);
-        }
-        return out;
-    }
-
-    /** Every value currently stored. */
-    public List<V> values() {
-        List<V> out = new ArrayList<>(size);
-        for (Entry<K, V> bucket : table) {
-            for (Entry<K, V> e = bucket; e != null; e = e.next) out.add(e.value);
         }
         return out;
     }

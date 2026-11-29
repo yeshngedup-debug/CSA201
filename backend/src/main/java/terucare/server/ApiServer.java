@@ -16,23 +16,8 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 
 /**
- * REST API built on the JDK's built-in HttpServer (com.sun.net.httpserver) —
- * again, zero external dependencies.
- *
- * The React frontend (Vite dev server, port 8443) talks to this API on port
- * 8090. CORS headers are sent on every response so the browser allows the
- * cross-origin calls during development.
- *
- * Endpoints:
- *   GET    /api/health                 liveness check
- *   GET    /api/expenses               all expenses, newest first (+ canUndo)
- *   POST   /api/expenses               add an expense        {date, amount, category, description}
- *   DELETE /api/expenses/{id}          delete one expense
- *   DELETE /api/expenses               clear all data
- *   GET    /api/expenses/range?from=&to=   BST date-range search
- *   GET    /api/categories/ranked      HashTable totals + MergeSort ranking
- *   GET    /api/summary                totals, average, top category
- *   POST   /api/undo                   pop the undo Stack
+ * Receives HTTP requests from the frontend and calls ExpenseService.
+ * Routes and response formats are listed in backend/README.md.
  */
 public class ApiServer {
 
@@ -59,6 +44,7 @@ public class ApiServer {
     // ─── Routing ─────────────────────────────────────────────────────────
 
     private void handle(HttpExchange exchange) throws IOException {
+        // * Read the request, choose a route, and convert errors to responses.
         addCorsHeaders(exchange);
         String method = exchange.getRequestMethod();
         if (method.equals("OPTIONS")) {           // CORS preflight
@@ -93,12 +79,11 @@ public class ApiServer {
                 if (path.equals("/api/health")) {
                     respond(exchange, 200, Map.of("status", "ok", "app", "Teru Care"));
                 } else if (path.equals("/api/stats")) {
-                    Map<String, Object> stats = new LinkedHashMap<>(service.summary());
-                    stats.put("canUndo", service.canUndo());
+                    Map<String, Object> stats = service.summary();
                     Map<String, Object> body = new LinkedHashMap<>();
-                    body.put("count", stats.getOrDefault("count", 0));
-                    body.put("total", stats.getOrDefault("total", 0.0));
-                    body.put("topCategory", stats.getOrDefault("topCategory", null));
+                    body.put("count", stats.get("count"));
+                    body.put("total", stats.get("total"));
+                    body.put("topCategory", stats.get("topCategory"));
                     body.put("canUndo", stats.get("canUndo"));
                     respond(exchange, 200, body);
                 } else if (path.equals("/api/expenses")) {
@@ -121,16 +106,8 @@ public class ApiServer {
                 } else if (path.equals("/api/expenses/range")) {
                     Map<String, String> params = parseQuery(query);
                     String categoryFilter = params.get("category");
-                    List<Expense> found;
-                    try {
-                        found = service.searchByDateRange(
-                                params.getOrDefault("from", ""), params.getOrDefault("to", ""));
-                    } catch (IllegalArgumentException ex) {
-                        Map<String, Object> err = new LinkedHashMap<>();
-                        err.put("error", ex.getMessage());
-                        respond(exchange, 400, err);
-                        return;
-                    }
+                    List<Expense> found = service.searchByDateRange(
+                            params.getOrDefault("from", ""), params.getOrDefault("to", ""));
                     if (categoryFilter != null && !categoryFilter.isBlank()) {
                         List<Expense> filtered = new java.util.ArrayList<>();
                         for (Expense e : found) {
@@ -166,7 +143,7 @@ public class ApiServer {
                         csv.append(escapeCsv(String.format("%.2f", e.getAmount()))).append(",");
                         csv.append(escapeCsv(e.getCategory())).append(",");
                         csv.append(escapeCsv(e.getDescription())).append(",");
-                        csv.append(escapeCsv(e.getNote() == null ? "" : e.getNote())).append("\r\n");
+                        csv.append(escapeCsv(e.getNote())).append("\r\n");
                     }
                     byte[] bytes = csv.toString().getBytes(StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().add("Content-Type", "text/csv; charset=utf-8");
@@ -239,7 +216,7 @@ public class ApiServer {
         map.put("amount", e.getAmount());
         map.put("category", e.getCategory());
         map.put("description", e.getDescription());
-        map.put("note", e.getNote() == null ? "" : e.getNote());
+        map.put("note", e.getNote());
         return map;
     }
 
@@ -256,12 +233,10 @@ public class ApiServer {
         if (query == null || query.isBlank()) return params;
         for (String pair : query.split("&")) {
             int eq = pair.indexOf('=');
-            if (eq < 0) {
-                params.put(URLDecoder.decode(pair, StandardCharsets.UTF_8), "");
-            } else {
-                params.put(URLDecoder.decode(pair.substring(0, eq), StandardCharsets.UTF_8),
-                        URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8));
-            }
+            String key = eq < 0 ? pair : pair.substring(0, eq);
+            String value = eq < 0 ? "" : pair.substring(eq + 1);
+            params.put(URLDecoder.decode(key, StandardCharsets.UTF_8),
+                    URLDecoder.decode(value, StandardCharsets.UTF_8));
         }
         return params;
     }
@@ -296,9 +271,7 @@ public class ApiServer {
     }
 
     private void addCorsHeaders(HttpExchange exchange) {
-        // Only approve browser origins on this machine: the Vite dev server and
-        // 127.0.0.1 variants. Other websites get no CORS approval, so they
-        // cannot drive this API from a user's browser.
+        // ! Only localhost and 127.0.0.1 origins receive CORS approval here.
         String origin = exchange.getRequestHeaders().getFirst("Origin");
         if (origin != null && (origin.startsWith("http://localhost:") || origin.startsWith("http://127.0.0.1:"))) {
             exchange.getResponseHeaders().add("Access-Control-Allow-Origin", origin);

@@ -4,15 +4,8 @@ import terucare.dsa.Stack;
 import terucare.model.Expense;
 
 /**
- * Undo manager — Functional Requirement 10: "Allow users to undo their most
- * recent expense using a Stack."
- *
- * Every mutating operation (add or delete) pushes an UndoRecord describing
- * what happened. Pressing "Undo Last" pops the most recent record and the
- * ExpenseService reverses it:
- *
- *   ADD was undone    -> the expense is removed again
- *   DELETE was undone -> the expense is restored
+ * Keeps add and delete operations in a stack. The service pops the latest
+ * record and reverses it when the user chooses Undo.
  */
 public class UndoManager {
 
@@ -39,10 +32,6 @@ public class UndoManager {
 
     public boolean canUndo() {
         return !history.isEmpty();
-    }
-
-    public int size() {
-        return history.size();
     }
 
     public void clear() {

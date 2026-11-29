@@ -15,17 +15,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Logic Layer (see proposal section 3.5). Owns every data structure and
- * keeps them in sync after each mutation:
- *
- *   - BinarySearchTree<Expense>  keyed "date|id"  -> transactions by date (FR 6, 7)
- *   - HashTable<String, Expense> keyed id         -> O(1) lookup by id
- *   - HashTable<String, Double>  keyed category   -> category-wise totals (FR 5)
- *   - UndoManager wrapping a Stack                -> undo last operation (FR 10)
- *   - MergeSort                                   -> ranked categories (FR 8, 9)
- *
- * All public methods are synchronized: the HTTP server answers requests on a
- * small thread pool, and the structures must never be mutated concurrently.
+ * Handles expense operations and keeps the data structures in sync.
+ * The tree stores expenses by date, hash tables track IDs and category totals,
+ * the stack tracks undo history, and merge sort ranks categories.
+ * Synchronized methods keep concurrent API requests from changing the data
+ * structures at the same time.
  */
 public class ExpenseService {
 
@@ -63,8 +57,7 @@ public class ExpenseService {
     }
 
     /**
-     * Functional Requirement 7 — search expenses within a date range.
-     * Both bounds inclusive. The BST prunes subtrees that cannot match.
+     * Find expenses between two dates, including both dates.
      */
     public synchronized List<Expense> searchByDateRange(String from, String to) {
         Map<String, String> errors = new LinkedHashMap<>();
@@ -74,27 +67,23 @@ public class ExpenseService {
         if (fromDate.isAfter(toDate)) {
             throw new IllegalArgumentException("'from' date must be on or before 'to' date");
         }
-        // Keys are "date|id". Lower bound: the exact from-date; upper bound: the
-        // to-date followed by U+FFFF so every id suffix on that day is included.
-        String fromKey = from;
-        String toKey = to + Character.MAX_VALUE;
-        return byDate.rangeSearch(fromKey, toKey);
+        // * Adding the highest character includes every ID on the last date.
+        return byDate.rangeSearch(from, to + Character.MAX_VALUE);
     }
 
     /**
-     * Functional Requirement 5 + 8 — category-wise totals, ranked from highest
-     * to lowest spending using the hand-written Merge Sort.
+     * Rank category totals from highest to lowest using merge sort.
      */
     public synchronized List<Map.Entry<String, Double>> rankedCategories() {
         List<Map.Entry<String, Double>> entries = new ArrayList<>();
         for (String category : categoryTotals.keys()) {
             entries.add(Map.entry(category, round2(categoryTotals.get(category))));
         }
-        // sort DESCENDING by total
+        // * Sort from the largest category total to the smallest.
         return MergeSort.sort(entries, Comparator.comparingDouble(Map.Entry<String, Double>::getValue).reversed());
     }
 
-    /** Overall summary (total, count, average, top category) for the dashboard. */
+    /** Build the response for the backend summary endpoint. */
     public synchronized Map<String, Object> summary() {
         double total = 0;
         for (Expense e : byDate.inOrder()) total += e.getAmount();
@@ -121,9 +110,7 @@ public class ExpenseService {
     // ─── Mutations ───────────────────────────────────────────────────────
 
     /**
-     * Validate + add an expense. Workflow (proposal section 3.5.2, step 6):
-     * inserted into the BST by date, the category total is updated in the Hash
-     * Table, and the operation is pushed onto the undo Stack.
+     * Validate the expense, update the indexes, record undo history, and save.
      */
     public synchronized Expense add(Expense candidate) throws ValidationException {
         Map<String, String> errors = validate(candidate);
@@ -133,6 +120,7 @@ public class ExpenseService {
         Expense expense = new Expense(id, candidate.getDate(), round2(candidate.getAmount()),
                 candidate.getCategory(), candidate.getDescription(), candidate.getNote());
 
+        // * Keep the tree, hash tables, undo history, and file in sync.
         index(expense);
         undoManager.recordAdd(expense);
         store.save(listAll());
@@ -150,9 +138,7 @@ public class ExpenseService {
     }
 
     /**
-     * Functional Requirement 10 — pop the undo Stack and reverse the operation.
-     * Returns the expense plus what happened ("removed" an ADD, "restored" a
-     * DELETE). Returns null when the stack is empty.
+     * Reverse the latest add or delete. Return null if there is no history.
      */
     public synchronized Map<String, Object> undo() {
         UndoManager.UndoRecord record = undoManager.undo();
@@ -164,8 +150,7 @@ public class ExpenseService {
             unindex(expense);                 // undoing an add removes it again
             action = "removed";
         } else if (byId.containsKey(expense.getId()) || byDate.contains(expense.bstKey())) {
-            // An expense with this id (or the same date+id key) was re-added
-            // after the deletion — restoring would corrupt the indexes.
+            // ! Do not restore an expense if its ID or tree key is already used.
             return Map.of("action", "skipped", "expense", expense, "canUndo", undoManager.canUndo());
         } else {
             index(expense);                   // undoing a delete restores it
@@ -173,11 +158,7 @@ public class ExpenseService {
         }
         store.save(listAll());
 
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("action", action);
-        out.put("expense", expense);
-        out.put("canUndo", undoManager.canUndo());
-        return out;
+        return Map.of("action", action, "expense", expense, "canUndo", undoManager.canUndo());
     }
 
     /** Erase everything (dashboard "Clear all data" button). */
@@ -193,6 +174,7 @@ public class ExpenseService {
 
     /** Insert an expense into all three indexes. */
     private void index(Expense expense) {
+        // * Add the expense to the date tree, ID table, and category totals.
         byDate.insert(expense.bstKey(), expense);
         byId.put(expense.getId(), expense);
         Double current = categoryTotals.get(expense.getCategory());
@@ -201,6 +183,7 @@ public class ExpenseService {
 
     /** Remove an expense from all three indexes. */
     private void unindex(Expense expense) {
+        // * Remove the expense from the same three indexes.
         byDate.delete(expense.bstKey());
         byId.remove(expense.getId());
         Double current = categoryTotals.get(expense.getCategory());
@@ -221,7 +204,7 @@ public class ExpenseService {
         return id;
     }
 
-    /** Functional Requirement 3 — validate before storing. */
+    /** Collect validation messages before storing an expense. */
     private Map<String, String> validate(Expense e) {
         Map<String, String> errors = new LinkedHashMap<>();
 
@@ -236,7 +219,7 @@ public class ExpenseService {
             }
         }
 
-        if (!(e.getAmount() > 0) || Double.isNaN(e.getAmount()) || Double.isInfinite(e.getAmount())) {
+        if (!Double.isFinite(e.getAmount()) || e.getAmount() <= 0) {
             errors.put("amount", "Amount must be greater than 0");
         } else if (e.getAmount() > 1_000_000) {
             errors.put("amount", "Amount is unrealistically large");

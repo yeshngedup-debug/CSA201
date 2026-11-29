@@ -6,19 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Minimal JSON parser and writer implemented from scratch, so the backend
- * needs NO external libraries — plain JDK only.
- *
- * parse(String) -> Object, where:
- *   { ... }  -> LinkedHashMap<String, Object>   (key order preserved)
- *   [ ... ]  -> ArrayList<Object>
- *   "..."    -> String
- *   number   -> Double
- *   true/false -> Boolean
- *   null     -> null
- *
- * write(Object) does the inverse; Maps become objects, Lists become arrays,
- * Long/Integer/Double become numbers, everything else must be String/Boolean/null.
+ * Converts JSON text into Java maps, lists and values, and writes them back
+ * as JSON. The API and file store both use these methods.
  */
 public final class Json {
 

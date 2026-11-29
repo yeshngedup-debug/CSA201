@@ -1,87 +1,31 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
-import * as api from "./api";
-import { fromApi } from "./types";
-import type { Expense, Toast } from "./types";
+import type { Toast } from "./types";
 import { today, uid, formatAmount } from "./lib";
+import { useExpenses } from "./hooks/useExpenses";
 import { Sidebar } from "./components/Sidebar";
 import { AddExpenseModal } from "./components/AddExpenseModal";
 import { ToastContainer } from "./components/Toast";
 import { DashboardView } from "./views/DashboardView";
 import { TransactionsView } from "./views/TransactionsView";
 
-// ─── Main App ─────────────────────────────────────────────────────────
-// State + wiring only. View markup lives in src/views/*, reusable pieces
-// in src/components/*, and constants/helpers in src/lib.ts.
+// * Connect the expense data, navigation, modal, and notifications.
 
 export default function App() {
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [canUndo, setCanUndo] = useState(false);
   const [view, setView] = useState<"dashboard" | "transactions">("dashboard");
   const [showModal, setShowModal] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [apiOffline, setApiOffline] = useState(false);
 
-  // Load the expense list from the Java backend on mount.
-  useEffect(() => {
-    api.fetchExpenses()
-      .then(res => {
-        setExpenses(res.expenses.map(fromApi));
-        setCanUndo(res.canUndo);
-      })
-      .catch((err: Error) => {
-        setApiOffline(true);
-        setToasts(t => [...t, { id: uid(), message: err.message, type: "error" }]);
-      });
+  const notify = useCallback((message: string, type: Toast["type"]) => {
+    setToasts(current => [...current, { id: uid(), message, type }]);
   }, []);
-
-  const addExpense = useCallback((e: Expense) => {
-    api.addExpense({ id: e.id, date: e.date, amount: e.amount, category: e.category, description: e.description })
-      .then(saved => {
-        setExpenses(prev => [fromApi(saved), ...prev]);
-        setCanUndo(true);
-        setApiOffline(false); // successful call → API is reachable
-        setToasts(t => [...t, { id: uid(), message: `${saved.description} — ${formatAmount(saved.amount)} added`, type: "success" }]);
-      })
-      .catch((err: Error) => {
-        setApiOffline(true);
-        setToasts(t => [...t, { id: uid(), message: err.message, type: "error" }]);
-      });
-  }, []);
-
-  const deleteExpense = useCallback((id: string) => {
-    api.deleteExpense(id)
-      .then(removed => {
-        setExpenses(prev => prev.filter(e => e.id !== id));
-        setCanUndo(true);
-        setToasts(t => [...t, { id: uid(), message: "Transaction removed", type: "info" }]);
-      })
-      .catch((err: Error) => {
-        setToasts(t => [...t, { id: uid(), message: err.message, type: "error" }]);
-      });
-  }, []);
-
-  const undoLast = useCallback(() => {
-    api.undoLast()
-      .then(res => {
-        const exp = fromApi(res.expense);
-        if (res.action === "restored") {
-          setExpenses(prev => [exp, ...prev]);
-        } else if (res.action === "removed") {
-          setExpenses(prev => prev.filter(e => e.id !== exp.id));
-        } // "skipped": the expense was re-added under the same id — leave the list alone
-        setCanUndo(res.canUndo);
-        setToasts(t => [...t, { id: uid(), message: res.action === "skipped" ? "Nothing to undo" : `${exp.description} ${res.action}`, type: "info" }]);
-      })
-      .catch((err: Error) => {
-        setToasts(t => [...t, { id: uid(), message: err.message, type: "error" }]);
-      });
-  }, []);
+  const { expenses, canUndo, apiOffline, addExpense, deleteExpense, undoLast, clearAll } = useExpenses(notify);
 
   const dismissToast = useCallback((id: string) => {
     setToasts(prev => prev.filter(t => t.id !== id));
   }, []);
 
+  // ! Descriptions are written as-is, so commas and quotes are not escaped.
   const exportCSV = useCallback(() => {
     const header = "Date,Description,Category,Amount\n";
     const rows = expenses.map(e => `${e.date},${e.description},${e.category},${e.amount}`).join("\n");
@@ -90,22 +34,10 @@ export default function App() {
     const a = document.createElement("a");
     a.href = url; a.download = "teru-care-export.csv"; a.click();
     URL.revokeObjectURL(url);
-    setToasts(t => [...t, { id: uid(), message: "CSV exported", type: "success" }]);
-  }, [expenses]);
+    notify("CSV exported", "success");
+  }, [expenses, notify]);
 
-  const clearAll = useCallback(() => {
-    api.clearAllExpenses()
-      .then(() => {
-        setExpenses([]);
-        setCanUndo(false);
-        setToasts(t => [...t, { id: uid(), message: "All data cleared", type: "info" }]);
-      })
-      .catch((err: Error) => {
-        setToasts(t => [...t, { id: uid(), message: err.message, type: "error" }]);
-      });
-  }, []);
-
-  // Keyboard shortcuts
+  // * Ctrl/Cmd+N opens the form; Ctrl/Cmd+Z undoes; Escape closes it.
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "n" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); setShowModal(true); }
@@ -116,8 +48,7 @@ export default function App() {
     return () => window.removeEventListener("keydown", handler);
   }, [undoLast]);
 
-  // The "month in focus" — the month of the most recent expense. The header
-  // pill reads from this single source so it can never disagree with the views.
+  // * Use the first expense's month, or the current month when the list is empty.
   const monthKey = useMemo(() => (expenses[0]?.date ?? today()).slice(0, 7), [expenses]);
   const monthLabel = useMemo(
     () => new Date(monthKey + "-01T00:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" }),

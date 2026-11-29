@@ -7,16 +7,13 @@ import terucare.store.FileStore;
 import java.nio.file.Path;
 
 /**
- * Teru Care backend entry point.
- *
- *   compile:  javac -encoding UTF-8 -d out $(all .java under src)
- *   run:      java -cp out terucare.Main [port]
- *
- * Default port 8090 (override: first argument or TERU_PORT env var).
+ * Starts the file store, expense service, and API server.
+ * Port: first command-line argument, TERU_PORT, or 8090 by default.
  */
 public class Main {
 
     public static void main(String[] args) throws Exception {
+        // * Start the storage, expense service, and API in that order.
         int port = resolvePort(args);
 
         Path dataFile = Path.of("data", "expenses.json");

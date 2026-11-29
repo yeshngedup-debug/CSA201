@@ -1,18 +1,8 @@
 package terucare.dsa;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
- * A Stack implemented from scratch as a singly linked list (no java.util.Stack).
- *
- * LIFO — Last In, First Out. Every operation is O(1).
- *
- * Used by Teru Care for Functional Requirement 10: "Allow users to undo their
- * most recent expense using a Stack." Every add/delete pushes an operation
- * record; "Undo Last" pops the top record and reverses it.
- *
- * @param <T> type of the stored elements
+ * A linked-list stack for undo history. Last in, first out: push adds to the
+ * top and pop removes from the top. Both operations take O(1).
  */
 public class Stack<T> {
 
@@ -31,12 +21,14 @@ public class Stack<T> {
 
     /** Push an element onto the top of the stack. O(1). */
     public void push(T value) {
+        // * Link the new node to the current top.
         top = new Node<>(value, top);
         count++;
     }
 
     /** Remove and return the top element. Returns null when the stack is empty. O(1). */
     public T pop() {
+        // ! An empty stack has no value to remove.
         if (top == null) return null;
         T value = top.value;
         top = top.below;
@@ -63,10 +55,4 @@ public class Stack<T> {
         count = 0;
     }
 
-    /** Snapshot of the stack, top first — used by the /api/summary diagnostics. */
-    public List<T> toList() {
-        List<T> out = new ArrayList<>(count);
-        for (Node<T> n = top; n != null; n = n.below) out.add(n.value);
-        return out;
-    }
 }
