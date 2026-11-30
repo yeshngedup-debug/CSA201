@@ -9,22 +9,22 @@ public class Stack<T> {
   private static final class Node<T> {
 
     final T value;
-    final Node<T> below;
+    final Node<T> next;
 
-    Node(T value, Node<T> below) {
+    Node(T value, Node<T> next) {
       this.value = value;
-      this.below = below;
+      this.next = next;
     }
   }
 
   private Node<T> top;
-  private int count;
+  private int size;
 
   /** Push an element onto the top of the stack. O(1). */
   public void push(T value) {
     // * Link the new node to the current top.
     top = new Node<>(value, top);
-    count++;
+    size++;
   }
 
   /** Remove and return the top element. Returns null when the stack is empty. O(1). */
@@ -32,8 +32,9 @@ public class Stack<T> {
     // ! An empty stack has no value to remove.
     if (top == null) return null;
     T value = top.value;
-    top = top.below;
-    count--;
+    // * Move the top to the next node, then return the removed value.
+    top = top.next;
+    size--;
     return value;
   }
 
@@ -47,12 +48,12 @@ public class Stack<T> {
   }
 
   public int size() {
-    return count;
+    return size;
   }
 
   /** Remove everything. */
   public void clear() {
     top = null;
-    count = 0;
+    size = 0;
   }
 }

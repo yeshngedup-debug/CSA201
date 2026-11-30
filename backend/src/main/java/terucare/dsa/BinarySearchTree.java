@@ -45,6 +45,7 @@ public class BinarySearchTree<T> {
 
     Node<T> current = root;
     while (true) {
+      // * Smaller keys go left; larger keys go right.
       int comparison = key.compareTo(current.key);
       if (comparison == 0) return false;
       if (comparison < 0) {
@@ -71,11 +72,15 @@ public class BinarySearchTree<T> {
 
   /** Find the payload stored under a key, or null. */
   public T find(String key) {
-    Node<T> node = root;
-    while (node != null) {
-      int cmp = key.compareTo(node.key);
-      if (cmp == 0) return node.payload;
-      node = cmp < 0 ? node.left : node.right;
+    Node<T> current = root;
+    while (current != null) {
+      int comparison = key.compareTo(current.key);
+      if (comparison == 0) return current.payload;
+      if (comparison < 0) {
+        current = current.left;
+      } else {
+        current = current.right;
+      }
     }
     return null;
   }
@@ -166,12 +171,13 @@ public class BinarySearchTree<T> {
     List<T> out
   ) {
     if (node == null) return;
-    boolean aboveFrom = fromKey.compareTo(node.key) <= 0; // node.key >= from
-    boolean belowTo = toKey.compareTo(node.key) >= 0; // node.key <= to
+    boolean atOrAfterStart = fromKey.compareTo(node.key) <= 0;
+    boolean atOrBeforeEnd = toKey.compareTo(node.key) >= 0;
 
-    if (aboveFrom) rangeSearch(node.left, fromKey, toKey, out); // left subtree may match
-    if (aboveFrom && belowTo) out.add(node.payload); // this node matches
-    if (belowTo) rangeSearch(node.right, fromKey, toKey, out); // right subtree may match
+    // * Visit a branch only when it can contain a matching key.
+    if (atOrAfterStart) rangeSearch(node.left, fromKey, toKey, out);
+    if (atOrAfterStart && atOrBeforeEnd) out.add(node.payload);
+    if (atOrBeforeEnd) rangeSearch(node.right, fromKey, toKey, out);
   }
 
   /** Remove every entry. */

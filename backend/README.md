@@ -75,7 +75,7 @@ ExpenseService                                    Logic layer
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/health` | liveness check |
-| GET | `/api/expenses` | all expenses, newest first + `canUndo` |
+| GET | `/api/expenses` | expenses, `canUndo`, and a summary from the same backend state |
 | POST | `/api/expenses` | add — body `{id?, date, amount, category, description}` |
 | DELETE | `/api/expenses/{id}` | delete one expense |
 | DELETE | `/api/expenses` | clear all data |

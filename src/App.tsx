@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect } from "react";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import type { Toast } from "./types";
 import { today, uid, formatAmount } from "./lib";
@@ -21,6 +21,7 @@ export default function App() {
   }, []);
   const {
     expenses,
+    summary,
     canUndo,
     apiOffline,
     addExpense,
@@ -67,17 +68,10 @@ export default function App() {
   }, [undoLast]);
 
   // * Use the first expense's month, or the current month when the list is empty.
-  const monthKey = useMemo(
-    () => (expenses[0]?.date ?? today()).slice(0, 7),
-    [expenses],
-  );
-  const monthLabel = useMemo(
-    () =>
-      new Date(monthKey + "-01T00:00:00").toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric",
-      }),
-    [monthKey],
+  const monthKey = (expenses[0]?.date ?? today()).slice(0, 7);
+  const monthLabel = new Date(monthKey + "-01T00:00:00").toLocaleDateString(
+    "en-US",
+    { month: "long", year: "numeric" },
   );
 
   return (
@@ -128,7 +122,7 @@ export default function App() {
               {view === "dashboard" ? "Overview" : "Ledger"}
             </p>
             <h1 className="mt-2.5 text-[clamp(26px,2.55vw,38px)] font-semibold leading-[1.16] tracking-[-1.35px] text-gray-900">
-              {view === "dashboard" ? "Track every expense." : "Every rupee,"}
+              {view === "dashboard" ? "Track every expense." : "Every Nu.,"}
               <br className="hidden sm:block" />
               {view === "dashboard"
                 ? " Understand your month."
@@ -158,6 +152,7 @@ export default function App() {
         {view === "dashboard" ? (
           <DashboardView
             expenses={expenses}
+            summary={summary}
             monthLabel={monthLabel}
             apiOffline={apiOffline}
             onAdd={() => setShowModal(true)}

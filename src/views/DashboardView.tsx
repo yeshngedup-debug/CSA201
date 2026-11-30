@@ -7,6 +7,7 @@ import {
   today,
 } from "../lib";
 import type { Expense, Insight } from "../types";
+import type { ExpenseSummary } from "../api";
 import { StatCard } from "../components/StatCard";
 import { InsightCard } from "../components/InsightCard";
 import { SpendingTrend, CategoryDonut } from "../components/Charts";
@@ -14,6 +15,7 @@ import { Footer } from "../components/Footer";
 
 export function DashboardView({
   expenses,
+  summary,
   monthLabel,
   apiOffline,
   onAdd,
@@ -21,6 +23,7 @@ export function DashboardView({
   onGoTransactions,
 }: {
   expenses: Expense[];
+  summary: ExpenseSummary | null;
   monthLabel: string;
   apiOffline: boolean;
   onAdd: () => void;
@@ -29,18 +32,13 @@ export function DashboardView({
 }) {
   const monthKey = (expenses[0]?.date ?? today()).slice(0, 7);
 
-  const { stats, dailyData, pieData, dayTotals } = useMemo(() => {
-    // * Collect totals for the cards, charts, and insights in one pass.
-    const categories: Record<string, number> = {};
+  const { thisMonth, dailyData, dayTotals } = useMemo(() => {
+    // * Daily totals are prepared for the trend chart and insights.
     const days: Record<string, number> = {};
     const monthDays: Record<string, number> = {};
-    let total = 0;
     let thisMonth = 0;
 
     for (const expense of expenses) {
-      total += expense.amount;
-      categories[expense.category] =
-        (categories[expense.category] || 0) + expense.amount;
       days[expense.date] = (days[expense.date] || 0) + expense.amount;
       if (expense.date.startsWith(monthKey)) {
         thisMonth += expense.amount;
@@ -49,25 +47,27 @@ export function DashboardView({
       }
     }
 
-    const pieData = Object.entries(categories)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value);
     return {
-      stats: {
-        total,
-        thisMonth,
-        avg: expenses.length ? Math.round(total / expenses.length) : 0,
-        topCat: pieData[0]?.name || "—",
-        topAmount: pieData[0]?.value || 0,
-      },
+      thisMonth,
       dailyData: Object.entries(monthDays).map(([date, amount]) => ({
         date: date.slice(5),
         amount,
       })),
-      pieData,
       dayTotals: days,
     };
   }, [expenses, monthKey]);
+
+  // * Category totals and ranking come from the Java hash table and merge sort.
+  const stats = {
+    total: summary?.total ?? 0,
+    thisMonth,
+    avg: summary?.average ?? 0,
+    topCat: summary?.topCategory ?? "—",
+    topAmount: summary?.topAmount ?? 0,
+  };
+  const pieData = Object.entries(summary?.categoryTotals ?? {}).map(
+    ([name, value]) => ({ name, value }),
+  );
 
   const insights = useMemo<Insight[]>(() => {
     if (expenses.length === 0) return [];
@@ -97,7 +97,7 @@ export function DashboardView({
         text: `About ${formatAmount(dailyPace)} per day. Busiest day: ${formatDate(busiest[0])} (${formatAmount(busiest[1])}).`,
       },
     ];
-  }, [expenses, stats, dayTotals]);
+  }, [expenses, dayTotals, stats.total, stats.topAmount, stats.topCat]);
 
   return (
     <div className="mx-auto max-w-[1500px]">

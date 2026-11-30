@@ -279,6 +279,7 @@
         <a href="#delete">Delete</a> · <a href="#undo">Undo</a> ·
         <a href="#clear">Clear</a> · <a href="#queries">Search API</a> ·
         <a href="#structures">Data structures</a> ·
+        <a href="#dsa-frontend">DSA in the UI</a> ·
         <a href="#load">Load UI</a> · <a href="#components">UI components</a> ·
         <a href="#search">Filter</a> · <a href="#export">Export</a> ·
         <a href="#navigation">Controls</a> · <a href="#errors">Errors</a> ·
@@ -385,9 +386,9 @@
               >, line 77, writes them to JSON.
             </li>
             <li>
-              The API returns the saved expense. The hook calls
-              <code>setExpenses()</code>, enables undo, and shows a success
-              message. The screen updates.
+              The API returns the saved expense. The hook shows a success
+              message and calls <code>refresh()</code> to load the expense list,
+              summary and undo state together.
             </li>
           </ol>
           <p>
@@ -432,9 +433,8 @@
               <code>save(listAll())</code> saves the list.
             </li>
             <li>
-              When the request succeeds, the hook removes the item from React
-              state. If it fails, it shows an error and keeps the item on
-              screen.
+              When the request succeeds, the hook reloads the list and summary
+              from Java. If it fails, it shows an error.
             </li>
           </ol>
         </section>
@@ -548,9 +548,10 @@
               >, line 19, to order them from largest to smallest.
             </li>
             <li>
-              <code>summary()</code>, line 101, also calculates totals and calls
-              <code>rankedCategories()</code>. These endpoints are separate from
-              the current frontend search and dashboard calculations.
+              <code>summary()</code> also calculates totals and calls
+              <code>rankedCategories()</code>. The expense-list response
+              includes this summary for the dashboard. The transaction date
+              fields call the range endpoint.
             </li>
           </ol>
         </section>
@@ -611,9 +612,10 @@
             </li>
             <li>
               If a request fails, <a href="../src/api.ts">request()</a>, line
-              20, throws an error.
-              <a href="../src/hooks/useExpenses.ts">showError()</a> sets the
-              offline state and displays a message.
+              20, throws an error. The
+              <a href="../src/hooks/useExpenses.ts">expense hook</a> shows an
+              error message. If loading the list fails, it also sets the offline
+              state.
             </li>
             <li>
               <a href="../backend/src/main/java/terucare/store/FileStore.java"
@@ -635,6 +637,205 @@
           The frontend asks the backend for expenses. App passes the results to
           views and components using props.
         </p>
+        <section id="dsa-frontend">
+          <h2>Where each DSA is used in the frontend</h2>
+          <p>
+            The data structures are written in Java, not React. The frontend
+            sends an API request, Java runs the data structure, and the UI
+            displays the result. The arrows below show the path for each
+            feature.
+          </p>
+          <details open>
+            <summary>
+              Binary search tree → transaction list and date filters
+            </summary>
+            <p>
+              <strong>What you see:</strong> the transaction list, recent
+              expenses on the dashboard, and the From date / To date filters.
+            </p>
+            <ol>
+              <li>
+                When the app loads,
+                <a href="../src/hooks/useExpenses.ts">useExpenses.refresh()</a>
+                calls <a href="../src/api.ts">fetchExpenses()</a>, line 59.
+                Java's
+                <a
+                  href="../backend/src/main/java/terucare/service/ExpenseService.java"
+                  >listAll()</a
+                >, line 62, calls
+                <a
+                  href="../backend/src/main/java/terucare/dsa/BinarySearchTree.java"
+                  >reverseInOrder()</a
+                >, line 142, to read the tree from newest key to oldest.
+              </li>
+              <li>
+                The API returns that list to <code>App</code>, which passes it
+                to
+                <a href="../src/views/TransactionsView.tsx">TransactionsView</a>
+                and <a href="../src/views/DashboardView.tsx">DashboardView</a>.
+                The dashboard shows the first five as Recent.
+              </li>
+              <li>
+                When you choose a date, <code>TransactionsView</code> calls
+                <a href="../src/api.ts">fetchExpenseRange()</a>, line 63. The
+                API calls <code>searchByDateRange()</code>, service line 80,
+                which calls the tree's <code>rangeSearch()</code>, tree line
+                160.
+              </li>
+              <li>
+                The matching expenses return to the transactions screen.
+                Description search and category buttons then filter that result
+                in the browser.
+              </li>
+            </ol>
+            <p>
+              <strong>Path:</strong>
+              <code
+                >date inputs → fetchExpenseRange → /api/expenses/range →
+                searchByDateRange → BST.rangeSearch → matching rows</code
+              >
+            </p>
+          </details>
+          <details>
+            <summary>Hash table → category totals, add and delete</summary>
+            <p>
+              <strong>What you see:</strong> the category breakdown, Top
+              Category, Total Spent, and the result of adding or deleting an
+              expense.
+            </p>
+            <ol>
+              <li>
+                <a
+                  href="../backend/src/main/java/terucare/service/ExpenseService.java"
+                  >ExpenseService.index()</a
+                >, line 226, uses
+                <a href="../backend/src/main/java/terucare/dsa/HashTable.java"
+                  >HashTable.put()</a
+                >, line 44, to store an expense by ID and update its category
+                total. This happens when an expense is loaded, added, or
+                restored.
+              </li>
+              <li>
+                When you delete an expense, <code>delete()</code>, service line
+                165, uses <code>byId.get()</code> to find it.
+                <code>unindex()</code>, line 238, removes its ID and reduces its
+                category total.
+              </li>
+              <li>
+                <code>summary()</code>, service line 112, returns the category
+                totals as part of the same snapshot as the expense list.
+                <a href="../src/hooks/useExpenses.ts">useExpenses.refresh()</a>
+                stores that summary.
+              </li>
+              <li>
+                <a href="../src/views/DashboardView.tsx">DashboardView</a> reads
+                <code>summary.total</code>, <code>summary.topCategory</code> and
+                <code>summary.categoryTotals</code>. It passes the totals to the
+                cards and category donut.
+              </li>
+            </ol>
+            <p>
+              <strong>Path:</strong>
+              <code
+                >add / delete → service → hash tables → summary → /api/expenses
+                → dashboard cards and donut</code
+              >
+            </p>
+          </details>
+          <details>
+            <summary>Stack → Undo Last button</summary>
+            <p>
+              <strong>What you see:</strong> the Undo Last button becomes
+              available after an add or delete, and reverses the latest recorded
+              action.
+            </p>
+            <ol>
+              <li>
+                Java calls <code>recordAdd()</code> or
+                <code>recordDelete()</code> in
+                <a
+                  href="../backend/src/main/java/terucare/service/UndoManager.java"
+                  >UndoManager.java</a
+                >. These call
+                <a href="../backend/src/main/java/terucare/dsa/Stack.java"
+                  >Stack.push()</a
+                >, line 24, to put an action on top.
+              </li>
+              <li>
+                <a href="../src/components/Sidebar.tsx">Sidebar</a> receives
+                <code>canUndo</code> and <code>onUndo</code> from App. When
+                clicked,
+                <a href="../src/hooks/useExpenses.ts">undoLast()</a> calls the
+                API's <code>/undo</code> route.
+              </li>
+              <li>
+                <a
+                  href="../backend/src/main/java/terucare/service/ExpenseService.java"
+                  >ExpenseService.undo()</a
+                >, line 177, calls <code>UndoManager.undo()</code>, which calls
+                <code>Stack.pop()</code>, line 31. Java reverses the action and
+                saves the result.
+              </li>
+              <li>
+                The hook reloads the expense list, summary, and
+                <code>canUndo</code>. React then updates the dashboard,
+                transaction list, and button.
+              </li>
+            </ol>
+            <p>
+              <strong>Path:</strong>
+              <code
+                >Undo Last → undoLast → /api/undo → Stack.pop → reverse action →
+                refreshed UI</code
+              >
+            </p>
+          </details>
+          <details>
+            <summary>
+              Merge sort → Top Category and category chart order
+            </summary>
+            <p>
+              <strong>What you see:</strong> the Top Category card and category
+              totals shown from highest to lowest in the dashboard's category
+              chart.
+            </p>
+            <ol>
+              <li>
+                <a
+                  href="../backend/src/main/java/terucare/service/ExpenseService.java"
+                  >summary()</a
+                >, line 112, calls <code>rankedCategories()</code>, line 99.
+              </li>
+              <li>
+                <code>rankedCategories()</code> reads totals from the hash table
+                and calls
+                <a href="../backend/src/main/java/terucare/dsa/MergeSort.java"
+                  >MergeSort.sort()</a
+                >, line 19, with a rule that puts larger totals first.
+              </li>
+              <li>
+                The sorted category totals and top category are included in the
+                <code>/api/expenses</code> summary.
+                <a href="../src/views/DashboardView.tsx">DashboardView</a> reads
+                them and gives <code>pieData</code> to
+                <a href="../src/components/Charts.tsx">CategoryDonut</a>.
+              </li>
+            </ol>
+            <p>
+              <strong>Path:</strong>
+              <code
+                >hash table totals → rankedCategories → MergeSort.sort → summary
+                → Top Category and donut</code
+              >
+            </p>
+          </details>
+          <p>
+            <strong>Also important:</strong> the daily trend and insights are
+            calculated from the returned expense array in React. The description
+            search and category filter are also frontend operations. They are
+            not Java merge sort or Java hash-table searches.
+          </p>
+        </section>
         <section id="load">
           <h2>9. Load expense data</h2>
           <p>
@@ -651,8 +852,8 @@
               <code>useExpenses(notify)</code>.
             </li>
             <li>
-              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line 23,
-              calls <a href="../src/api.ts">fetchExpenses()</a>, line 55.
+              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> calls
+              <a href="../src/api.ts">fetchExpenses()</a>.
               <code>request()</code> sends <code>GET /api/expenses</code>.
             </li>
             <li>
@@ -664,10 +865,10 @@
               tree in descending key order.
             </li>
             <li>
-              The response contains <code>expenses</code> and
-              <code>canUndo</code>. The hook calls
-              <code>setExpenses()</code> and <code>setCanUndo()</code>. App
-              passes the values to its children.
+              The response contains <code>expenses</code>,
+              <code>summary</code> and <code>canUndo</code> from one backend
+              snapshot. The hook stores them in React state. App passes them to
+              its children.
             </li>
           </ol>
           <p>
@@ -684,20 +885,21 @@
             <summary>Dashboard cards and charts</summary>
             <p>
               <a href="../src/views/DashboardView.tsx">DashboardView.tsx</a>,
-              line 32, receives the expenses from App and calculates values in
-              the browser.
+              receives expenses and a summary from App. The Java summary
+              supplies overall totals and categories; the browser calculates
+              daily and month-specific values.
             </p>
             <ul>
               <li>
-                <strong>Total Spent:</strong> adds every amount.
+                <strong>Total Spent:</strong> comes from the Java summary.
                 <strong>This Month:</strong> adds amounts from the month of the
                 first expense, or today's month when empty.
               </li>
               <li>
-                <strong>Top Category:</strong> adds amounts by category and
-                takes the largest. <strong>Average Entry:</strong> divides the
-                total by the number of expenses and rounds it. Both are passed
-                to <a href="../src/components/StatCard.tsx">StatCard</a>.
+                <strong>Top Category:</strong> comes from Java's hash table and
+                merge sort. <strong>Average Entry:</strong> is calculated by the
+                Java service. Both are passed to
+                <a href="../src/components/StatCard.tsx">StatCard</a>.
               </li>
               <li>
                 <strong>Spending Trend:</strong> passes daily totals to
@@ -711,14 +913,13 @@
                 to <a href="../src/components/InsightCard.tsx">InsightCard</a>.
               </li>
               <li>
-                <strong>Recent:</strong> shows the first five expenses in the
-                current array. Adding or restoring an older expense puts it at
-                the front, so the first item is not always the newest by date.
+                <strong>Recent:</strong> shows the first five expenses from the
+                backend's date-ordered list.
               </li>
             </ul>
             <p>
-              The dashboard calculates these values locally; it does not call
-              the backend summary or ranking endpoints.
+              The expense-list response contains the Java summary. Daily trends
+              and insights are calculated from the returned expenses.
             </p>
           </details>
           <details>
@@ -729,7 +930,8 @@
               It stores the search and category choices in its own state.
               <code>filter()</code> chooses matching expenses,
               <code>map()</code> displays them, and <code>reduce()</code> adds
-              their amounts.
+              their amounts. When a date is selected, it calls the Java range
+              endpoint, which uses the BST to find matching dates.
             </p>
           </details>
           <details>
@@ -771,9 +973,7 @@
           <h2>11. Search and filter transactions</h2>
           <p>
             <strong>Calls:</strong>
-            <code
-              >setSearch / setFilterCat → useMemo → filter → map / reduce</code
-            >
+            <code>setSearch / setFilterCat → filter → map / reduce</code>
           </p>
           <ol>
             <li>
@@ -785,14 +985,15 @@
             </li>
             <li>
               Typing calls <code>setSearch()</code>; choosing a category calls
-              <code>setFilterCat()</code>. <code>useMemo()</code> runs the
-              filter again when these values or expenses change.
+              <code>setFilterCat()</code>. React renders again and runs the
+              filter using the current choices and expenses.
             </li>
             <li>
               <code>filter()</code> checks both category and description.
               <code>map()</code> shows matching rows and
-              <code>reduce()</code> adds the matching amounts. No new API
-              request is sent.
+              <code>reduce()</code> adds the matching amounts. Changing a date
+              sends a request to the backend's BST range endpoint. Search text
+              and category are filtered in the browser.
             </li>
           </ol>
         </section>
@@ -1138,10 +1339,10 @@
                 response or error.
               </li>
               <li>
-                <code>fetchExpenses()</code>, <code>addExpense()</code>,
-                <code>deleteExpense()</code>, <code>undoLast()</code>,
-                <code>clearAllExpenses()</code> — lines 55, 59, 69, 76, 80: call
-                the matching Java API routes.
+                <code>fetchExpenses()</code>, <code>fetchExpenseRange()</code>,
+                <code>addExpense()</code>, <code>deleteExpense()</code>,
+                <code>undoLast()</code>, and <code>clearAllExpenses()</code>
+                call the matching Java API routes.
               </li>
             </ul>
           </details>
@@ -1150,14 +1351,15 @@
             <p><a href="../src/hooks/useExpenses.ts">Open useExpenses.ts</a></p>
             <ul>
               <li>
-                <code>useExpenses()</code> — line 10: keeps expenses, undo and
-                offline state. Its loading effect starts at line 23.
+                <code>useExpenses()</code> — line 10: keeps expenses, the
+                summary, undo and offline state. Its loading effect calls
+                <code>refresh()</code>.
               </li>
               <li>
-                <code>showError()</code> — line 15: displays a request error.
+                <code>refresh()</code> loads the list and summary together.
                 <code>addExpense()</code>, <code>deleteExpense()</code>,
-                <code>undoLast()</code>, <code>clearAll()</code> — lines 35, 54,
-                71, 94: call the API and update the screen after a response.
+                <code>undoLast()</code>, and <code>clearAll()</code> call the
+                API and refresh the screen after success.
               </li>
             </ul>
           </details>
@@ -1218,8 +1420,8 @@
                 use <code>useMemo()</code> starting at line 32.
               </li>
               <li>
-                <code>TransactionsView()</code> — line 12: shows and filters the
-                expense list. The filter calculation starts at line 22.
+                <code>TransactionsView()</code> — line 14: shows and filters the
+                expense list. The filter calculation starts at line 56.
               </li>
             </ul>
           </details>
@@ -1702,9 +1904,13 @@
                 reports an error, it throws an error message.
               </li>
               <li>
-                <code>fetchExpenses()</code>, line 55: calls
+                <code>fetchExpenses()</code>, line 66: calls
                 <code>request()</code> with GET <code>/expenses</code> and
-                returns the expense list and undo state.
+                returns the expense list, summary and undo state.
+              </li>
+              <li>
+                <code>fetchExpenseRange()</code>, line 70: sends the date bounds
+                to the backend's BST range search and returns matching expenses.
               </li>
               <li>
                 <code>addExpense(expense)</code>, line 59: receives an expense,
@@ -1717,9 +1923,9 @@
                 responds.
               </li>
               <li>
-                <code>undoLast()</code>, line 76: sends POST
+                <code>undoLast()</code>, line 98: sends POST
                 <code>/undo</code> and returns the action, expense and undo
-                state. <code>clearAllExpenses()</code>, line 80, sends DELETE
+                state. <code>clearAllExpenses()</code>, line 102, sends DELETE
                 <code>/expenses</code> and waits for the response.
               </li>
             </ul>
@@ -1735,32 +1941,29 @@
                 expenses.
               </li>
               <li>
-                <code>showError(error)</code>, line 15: marks the API as offline
-                and calls <code>notify()</code> with the error message. The
-                effect at line 23 calls <code>fetchExpenses()</code> when the
-                app opens and stores the result.
+                <code>refresh()</code> calls <code>fetchExpenses()</code> and
+                stores the expense list, summary and undo state. If loading
+                fails, it marks the API offline and shows the error. The effect
+                calls <code>refresh()</code> when the app opens.
               </li>
               <li>
-                <code>addExpense(expense)</code>, line 35: sends the expense to
-                the API. After success it adds the saved result to the front of
-                state, enables undo, and shows a message. On failure it calls
-                <code>showError()</code>.
+                <code>addExpense(expense)</code>: sends the expense to the API.
+                After success it shows a message and calls
+                <code>refresh()</code>
+                to load the latest list and summary. On failure it shows an
+                error.
               </li>
               <li>
-                <code>deleteExpense(id)</code>, line 54: asks the API to delete
-                the ID. After success it removes that item from state and
-                enables undo.
+                <code>deleteExpense(id)</code>: asks the API to delete the ID.
+                After success it refreshes the list and summary from Java.
               </li>
               <li>
-                <code>undoLast()</code>, line 71: sends an undo request. If the
-                response says restored, it adds the expense to the list; if
-                removed, it filters it out. It updates the undo state from the
-                response.
+                <code>undoLast()</code>: sends an undo request, shows the
+                returned action, and refreshes the list and undo state.
               </li>
               <li>
-                <code>clearAll()</code>, line 94: asks the API to clear the
-                list. On success it empties frontend state, disables undo and
-                shows a message.
+                <code>clearAll()</code>: asks the API to clear the list. On
+                success it shows a message and refreshes the list and summary.
               </li>
             </ul>
           </details>
@@ -2009,9 +2212,9 @@
                 <code>notify()</code> and <code>dismissToast()</code> are
                 project functions defined in
                 <a href="../src/App.tsx">App.tsx</a>, lines 19 and 32.
-                <code>showError()</code> is a project function inside
-                <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line
-                15.
+                <code>refresh()</code> is a project function inside
+                <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> that
+                loads the current list and summary.
               </li>
               <li>
                 <code>useExpenses()</code> is a
@@ -2048,10 +2251,7 @@
               <code>useMemo()</code> — remembers a calculated result until its
               dependencies change. See
               <a href="../src/views/DashboardView.tsx">DashboardView.tsx</a>,
-              line 32, and
-              <a href="../src/views/TransactionsView.tsx"
-                >TransactionsView.tsx</a
-              >, line 22.
+              line 32.
             </li>
             <li>
               <code>useCallback()</code> — remembers a function until its
@@ -2224,9 +2424,9 @@
       </div>
       <p>
         <small
-          >These line numbers match the current files. They can move when the
-          code is edited. This guide shows the main paths, not every possible
-          Java statement.</small
+          >Some line numbers may move when the code is edited. Search for the
+          function name if needed. This guide shows the main paths, not every
+          possible Java statement.</small
         >
       </p>
     </main>

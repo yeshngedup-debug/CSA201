@@ -95,7 +95,8 @@ public class ApiServer {
           respond(exchange, 200, body);
         } else if (path.equals("/api/expenses")) {
           Map<String, String> params = parseQuery(query);
-          List<Expense> all = service.listAll();
+          ExpenseService.Snapshot snapshot = service.snapshot();
+          List<Expense> all = snapshot.expenses();
           String q = params.get("q");
           if (q != null && !q.isBlank()) {
             String qLower = q.toLowerCase();
@@ -110,7 +111,8 @@ public class ApiServer {
           }
           Map<String, Object> body = new LinkedHashMap<>();
           body.put("expenses", expenseList(all));
-          body.put("canUndo", service.canUndo());
+          body.put("canUndo", snapshot.canUndo());
+          body.put("summary", snapshot.summary());
           respond(exchange, 200, body);
         } else if (path.equals("/api/expenses/range")) {
           Map<String, String> params = parseQuery(query);

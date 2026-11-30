@@ -63,6 +63,17 @@ public class ExpenseService {
     return byDate.reverseInOrder();
   }
 
+  public record Snapshot(
+    List<Expense> expenses,
+    Map<String, Object> summary,
+    boolean canUndo
+  ) {}
+
+  /** Read the expenses and summary together so they describe the same state. */
+  public synchronized Snapshot snapshot() {
+    return new Snapshot(listAll(), summary(), undoManager.canUndo());
+  }
+
   /**
    * Find expenses between two dates, including both dates.
    */

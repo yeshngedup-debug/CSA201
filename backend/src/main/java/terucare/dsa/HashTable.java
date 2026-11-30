@@ -47,13 +47,15 @@ public class HashTable<K, V> {
       resize();
       index = indexOf(key);
     }
-    for (Entry<K, V> e = table[index]; e != null; e = e.next) {
-      if (e.key.equals(key)) {
-        // key already present -> replace
-        V old = e.value;
-        e.value = value;
+    // * Follow the linked list when more than one key uses this bucket.
+    Entry<K, V> current = table[index];
+    while (current != null) {
+      if (current.key.equals(key)) {
+        V old = current.value;
+        current.value = value;
         return old;
       }
+      current = current.next;
     }
     // * Add the new entry to the front of the bucket's linked list.
     table[index] = new Entry<>(key, value, table[index]);
@@ -63,9 +65,10 @@ public class HashTable<K, V> {
 
   /** Look up a value by key. Returns null when the key is absent. */
   public V get(K key) {
-    int index = indexOf(key);
-    for (Entry<K, V> e = table[index]; e != null; e = e.next) {
-      if (e.key.equals(key)) return e.value;
+    Entry<K, V> current = table[indexOf(key)];
+    while (current != null) {
+      if (current.key.equals(key)) return current.value;
+      current = current.next;
     }
     return null;
   }
@@ -79,6 +82,7 @@ public class HashTable<K, V> {
     int index = indexOf(key);
     Entry<K, V> previous = null;
     Entry<K, V> current = table[index];
+    // * Keep the previous node so we can remove a node from the chain.
     while (current != null) {
       if (current.key.equals(key)) {
         if (previous == null) {
@@ -121,6 +125,7 @@ public class HashTable<K, V> {
     Entry<K, V>[] old = table;
     table = (Entry<K, V>[]) new Entry[old.length * 2];
     size = 0;
+    // * The bucket number changes when the table grows, so add each entry again.
     for (Entry<K, V> bucket : old) {
       for (Entry<K, V> e = bucket; e != null; e = e.next) {
         put(e.key, e.value);

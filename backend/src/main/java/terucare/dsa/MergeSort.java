@@ -46,15 +46,25 @@ public final class MergeSort {
     int i = 0;
     int j = 0;
 
+    // * Compare the first remaining item in each half.
     while (i < left.size() && j < right.size()) {
       if (comparator.compare(left.get(i), right.get(j)) <= 0) {
-        result.add(left.get(i++)); // left element wins ties (stability)
+        result.add(left.get(i)); // left element wins ties (stability)
+        i++;
       } else {
-        result.add(right.get(j++));
+        result.add(right.get(j));
+        j++;
       }
     }
-    while (i < left.size()) result.add(left.get(i++)); // drain leftovers
-    while (j < right.size()) result.add(right.get(j++));
+    // * Copy any items left after one half becomes empty.
+    while (i < left.size()) {
+      result.add(left.get(i));
+      i++;
+    }
+    while (j < right.size()) {
+      result.add(right.get(j));
+      j++;
+    }
 
     return result;
   }

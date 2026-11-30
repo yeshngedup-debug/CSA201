@@ -10,13 +10,6 @@ export interface ApiExpense {
   note?: string;
 }
 
-export class ApiError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
-
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -25,7 +18,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: init?.body ? { "Content-Type": "application/json" } : undefined,
     });
   } catch {
-    throw new ApiError(
+    throw new Error(
       "Cannot reach the Java backend — is it running? Start it with backend\\run.bat",
     );
   }
@@ -36,13 +29,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       body && typeof body === "object" && "error" in body ? body.error : null;
     const message =
       typeof error === "string" ? error : `Request failed (${res.status})`;
-    throw new ApiError(message);
+    throw new Error(message);
   }
   return body as T;
 }
 
 export interface ExpenseListResponse {
   expenses: ApiExpense[];
+  canUndo: boolean;
+  summary: ExpenseSummary;
+}
+
+export interface ExpenseSummary {
+  total: number;
+  count: number;
+  average: number;
+  topCategory: string | null;
+  topAmount: number;
+  categoryTotals: Record<string, number>;
   canUndo: boolean;
 }
 
@@ -54,6 +58,17 @@ export interface UndoResponse {
 
 export function fetchExpenses(): Promise<ExpenseListResponse> {
   return request<ExpenseListResponse>("/expenses");
+}
+
+export async function fetchExpenseRange(
+  from: string,
+  to: string,
+): Promise<ApiExpense[]> {
+  const query = new URLSearchParams({ from, to });
+  const result = await request<{ expenses: ApiExpense[] }>(
+    `/expenses/range?${query}`,
+  );
+  return result.expenses;
 }
 
 export async function addExpense(

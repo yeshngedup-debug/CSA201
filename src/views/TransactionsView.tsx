@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { fetchExpenseRange } from "../api";
+import { fromApi } from "../types";
 import {
   formatAmount,
   formatDate,
@@ -18,16 +20,50 @@ export function TransactionsView({
 }) {
   const [filterCat, setFilterCat] = useState<Category | "All">("All");
   const [search, setSearch] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [rangeExpenses, setRangeExpenses] = useState<Expense[]>([]);
+  const [rangeError, setRangeError] = useState("");
+  const [rangeLoading, setRangeLoading] = useState(false);
+  const useRange = from !== "" || to !== "";
 
-  const filtered = useMemo(() => {
-    // * Filter the loaded expenses locally by category and description.
-    const searchText = search.toLowerCase();
-    return expenses.filter((e) => {
-      const matchCat = filterCat === "All" || e.category === filterCat;
-      const matchSearch = e.description.toLowerCase().includes(searchText);
-      return matchCat && matchSearch;
-    });
-  }, [expenses, filterCat, search]);
+  useEffect(() => {
+    if (!useRange) return;
+    if (from && to && from > to) {
+      setRangeError("Start date must be on or before end date.");
+      setRangeLoading(false);
+      return;
+    }
+    // ! Ignore the old response if the dates change before it arrives.
+    let active = true;
+    setRangeLoading(true);
+    setRangeError("");
+    fetchExpenseRange(from || "0001-01-01", to || "9999-12-31")
+      .then((found) => {
+        if (active) setRangeExpenses(found.map(fromApi).reverse());
+      })
+      .catch((error: Error) => {
+        if (active) setRangeError(error.message);
+      })
+      .finally(() => {
+        if (active) setRangeLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [from, to, useRange, expenses]);
+
+  // * Date filtering uses Java; category and search use the returned list.
+  const searchText = search.toLowerCase();
+  const visibleExpenses = useRange ? rangeExpenses : expenses;
+  const filtered = visibleExpenses.filter((expense) => {
+    const matchesCategory =
+      filterCat === "All" || expense.category === filterCat;
+    const matchesSearch = expense.description
+      .toLowerCase()
+      .includes(searchText);
+    return matchesCategory && matchesSearch;
+  });
 
   return (
     <div className="mx-auto max-w-[1500px]">
@@ -88,8 +124,47 @@ export function TransactionsView({
         </div>
       </div>
 
+      <div className="mb-5 flex flex-wrap items-end gap-3">
+        <label className="grid gap-1 text-[11px] font-semibold text-[#5c6e63]">
+          From date
+          <input
+            type="date"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            className="h-10 rounded-[9px] border border-[#e2e8e4] bg-white px-3 text-[#14261c]"
+          />
+        </label>
+        <label className="grid gap-1 text-[11px] font-semibold text-[#5c6e63]">
+          To date
+          <input
+            type="date"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+            className="h-10 rounded-[9px] border border-[#e2e8e4] bg-white px-3 text-[#14261c]"
+          />
+        </label>
+        {useRange && (
+          <button
+            onClick={() => {
+              setFrom("");
+              setTo("");
+            }}
+            className="h-10 px-2 text-[11px] font-bold text-[#c2410c]"
+          >
+            Clear dates
+          </button>
+        )}
+      </div>
+
       <div className="panel px-6 py-2">
-        {filtered.length === 0 ? (
+        {useRange && (rangeLoading || rangeError) ? (
+          <div
+            className="flex min-h-[180px] items-center justify-center text-center text-[12px] text-[#5c6e63]"
+            role={rangeError ? "alert" : "status"}
+          >
+            {rangeError || "Loading transactions..."}
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
             <i
               className="bi bi-inbox text-3xl text-[#5c6e63]"
