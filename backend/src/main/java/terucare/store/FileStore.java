@@ -26,6 +26,7 @@ public class FileStore {
 
   /** Load expenses from disk, or start empty if the file does not exist. */
   public List<Expense> load() {
+    // * No saved file means a new installation starts with no expenses.
     if (!Files.exists(file)) return new ArrayList<>();
     try {
       String text = Files.readString(file, StandardCharsets.UTF_8);
@@ -33,6 +34,7 @@ public class FileStore {
       if (!(parsed instanceof List<?> list)) return new ArrayList<>();
       List<Expense> out = new ArrayList<>();
       for (Object item : list) {
+        // * Convert each JSON object back into the Expense model used by Java.
         if (item instanceof Map<?, ?> m) {
           out.add(
             new Expense(
@@ -75,6 +77,7 @@ public class FileStore {
 
   /** Write the full expense list to disk (atomic: temp file + move). */
   public void save(List<Expense> expenses) {
+    // * Convert the complete current list into JSON-friendly maps.
     List<Object> rows = new ArrayList<>();
     for (Expense e : expenses) {
       Map<String, Object> row = new java.util.LinkedHashMap<>();
@@ -91,6 +94,7 @@ public class FileStore {
     try {
       Files.createDirectories(file.getParent());
       Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+      // * Write a temporary file first, then replace the previous saved file.
       Files.writeString(tmp, Json.write(rows), StandardCharsets.UTF_8);
       try {
         Files.move(

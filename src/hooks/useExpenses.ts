@@ -16,6 +16,7 @@ export function useExpenses(notify: Notify) {
   const [summary, setSummary] = useState<api.ExpenseSummary | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const [apiOffline, setApiOffline] = useState(false);
+  // * This counter identifies each refresh so older responses cannot win a race.
   const requestNumber = useRef(0);
 
   const refresh = useCallback(async () => {
@@ -24,6 +25,7 @@ export function useExpenses(notify: Notify) {
       const result = await api.fetchExpenses();
       // ! Ignore a response if a newer refresh has already started.
       if (number !== requestNumber.current) return;
+      // * Convert API records to frontend expenses and update all dashboard data.
       setExpenses(result.expenses.map(fromApi));
       setSummary(result.summary);
       setCanUndo(result.canUndo);
@@ -36,6 +38,7 @@ export function useExpenses(notify: Notify) {
   }, [notify]);
 
   useEffect(() => {
+    // * Load data when the hook starts; cleanup also invalidates pending replies.
     void refresh();
     return () => {
       requestNumber.current++;
@@ -45,6 +48,7 @@ export function useExpenses(notify: Notify) {
   const addExpense = useCallback(
     async (expense: Expense) => {
       try {
+        // * Save on the backend first, then reload its list and summary.
         const saved = await api.addExpense(expense);
         notify(
           `${saved.description} — ${formatAmount(saved.amount)} added`,
@@ -61,6 +65,7 @@ export function useExpenses(notify: Notify) {
   const deleteExpense = useCallback(
     async (id: string) => {
       try {
+        // * The ID identifies the record; refresh shows the updated totals too.
         await api.deleteExpense(id);
         notify("Transaction removed", "info");
         await refresh();
@@ -73,6 +78,7 @@ export function useExpenses(notify: Notify) {
 
   const undoLast = useCallback(async () => {
     try {
+      // * The backend decides whether the last change removes or restores a record.
       const result = await api.undoLast();
       notify(
         result.action === "skipped"
@@ -88,6 +94,7 @@ export function useExpenses(notify: Notify) {
 
   const clearAll = useCallback(async () => {
     try {
+      // * Clearing also resets backend undo history; reload the empty snapshot.
       await api.clearAllExpenses();
       notify("All data cleared", "info");
       await refresh();

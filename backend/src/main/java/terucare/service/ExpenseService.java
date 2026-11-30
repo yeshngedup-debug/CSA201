@@ -53,6 +53,7 @@ public class ExpenseService {
 
   public ExpenseService(FileStore store) {
     this.store = store;
+    // * Rebuild the in-memory indexes from the saved file when the API starts.
     for (Expense e : store.load()) index(e);
   }
 
@@ -71,6 +72,8 @@ public class ExpenseService {
 
   /** Read the expenses and summary together so they describe the same state. */
   public synchronized Snapshot snapshot() {
+    // * The shared lock keeps list, totals, and undo status from different changes
+    // * from being mixed together while another request is writing.
     return new Snapshot(listAll(), summary(), undoManager.canUndo());
   }
 
@@ -110,6 +113,7 @@ public class ExpenseService {
 
   /** Build the response for the backend summary endpoint. */
   public synchronized Map<String, Object> summary() {
+    // * Sum the tree's expenses, then use the category table and merge sort to rank.
     double total = 0;
     for (Expense e : byDate.inOrder()) total += e.getAmount();
     int count = byDate.size();
@@ -141,6 +145,7 @@ public class ExpenseService {
   public synchronized Expense add(
     Expense candidate
   ) throws ValidationException {
+    // * Reject invalid fields before changing any index or writing to disk.
     Map<String, String> errors = validate(candidate);
     if (!errors.isEmpty()) throw new ValidationException(errors);
 
@@ -163,6 +168,7 @@ public class ExpenseService {
 
   /** Delete by id; the deletion is pushed onto the undo stack. */
   public synchronized Expense delete(String id) {
+    // * The ID hash table locates the expense needed by all other indexes.
     Expense expense = byId.get(id);
     if (expense == null) return null;
     unindex(expense);
@@ -175,6 +181,7 @@ public class ExpenseService {
    * Reverse the latest add or delete. Return null if there is no history.
    */
   public synchronized Map<String, Object> undo() {
+    // * Pop the most recent operation: undoing add removes; undoing delete restores.
     UndoManager.UndoRecord record = undoManager.undo();
     if (record == null) return null;
 
@@ -213,6 +220,7 @@ public class ExpenseService {
 
   /** Erase everything (dashboard "Clear all data" button). */
   public synchronized void clearAll() {
+    // * Clear every index and the undo stack before saving the empty list.
     byDate.clear();
     byId.clear();
     categoryTotals.clear();
@@ -248,6 +256,7 @@ public class ExpenseService {
 
   /** Accept a client-supplied id, but guarantee uniqueness. */
   private String uniqueId(String requested) {
+    // * Keep a supplied ID only when unused; otherwise generate and check another.
     if (
       requested != null && !requested.isBlank() && !byId.containsKey(requested)
     ) return requested;
@@ -260,6 +269,7 @@ public class ExpenseService {
 
   /** Collect validation messages before storing an expense. */
   private Map<String, String> validate(Expense e) {
+    // * Collect all field errors so the API can report them in one response.
     Map<String, String> errors = new LinkedHashMap<>();
 
     if (e.getDate() == null || e.getDate().isBlank()) {

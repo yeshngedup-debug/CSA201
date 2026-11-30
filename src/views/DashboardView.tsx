@@ -30,6 +30,7 @@ export function DashboardView({
   onDelete: (id: string) => void;
   onGoTransactions: () => void;
 }) {
+  // * The API list is newest first, so its first date selects the displayed month.
   const monthKey = (expenses[0]?.date ?? today()).slice(0, 7);
 
   const { thisMonth, dailyData, dayTotals } = useMemo(() => {
@@ -39,6 +40,7 @@ export function DashboardView({
     let thisMonth = 0;
 
     for (const expense of expenses) {
+      // * Keep all-day totals for insights and this month's totals for the chart.
       days[expense.date] = (days[expense.date] || 0) + expense.amount;
       if (expense.date.startsWith(monthKey)) {
         thisMonth += expense.amount;
@@ -71,6 +73,7 @@ export function DashboardView({
 
   const insights = useMemo<Insight[]>(() => {
     if (expenses.length === 0) return [];
+    // * Find the largest expense and highest daily total from the loaded list.
     const biggest = expenses.reduce((a, b) => (b.amount > a.amount ? b : a));
     const busiest = Object.entries(dayTotals).sort((a, b) => b[1] - a[1])[0];
     const activeDays = Object.keys(dayTotals).length;

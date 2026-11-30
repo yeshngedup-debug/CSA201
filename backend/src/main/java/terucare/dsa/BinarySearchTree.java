@@ -134,6 +134,7 @@ public class BinarySearchTree<T> {
 
   private void inOrder(Node<T> node, List<T> out) {
     if (node == null) return;
+    // * Left, node, right visits keys in ascending order.
     inOrder(node.left, out);
     out.add(node.payload);
     inOrder(node.right, out);
@@ -148,6 +149,7 @@ public class BinarySearchTree<T> {
 
   private void reverseInOrder(Node<T> node, List<T> out) {
     if (node == null) return;
+    // * Right, node, left reverses the order for the newest-first list.
     reverseInOrder(node.right, out);
     out.add(node.payload);
     reverseInOrder(node.left, out);

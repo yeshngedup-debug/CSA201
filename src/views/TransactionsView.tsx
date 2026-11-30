@@ -28,6 +28,7 @@ export function TransactionsView({
   const useRange = from !== "" || to !== "";
 
   useEffect(() => {
+    // * Request a date range only when at least one date filter is selected.
     if (!useRange) return;
     if (from && to && from > to) {
       setRangeError("Start date must be on or before end date.");
@@ -38,6 +39,8 @@ export function TransactionsView({
     let active = true;
     setRangeLoading(true);
     setRangeError("");
+    // * Missing endpoints use wide bounds; Java returns dates in ascending order.
+    // * Reverse the response so the newest matching expenses appear first.
     fetchExpenseRange(from || "0001-01-01", to || "9999-12-31")
       .then((found) => {
         if (active) setRangeExpenses(found.map(fromApi).reverse());
@@ -51,12 +54,14 @@ export function TransactionsView({
     return () => {
       active = false;
     };
+    // * A changed expense list also repeats the search after add, delete, or undo.
   }, [from, to, useRange, expenses]);
 
   // * Date filtering uses Java; category and search use the returned list.
   const searchText = search.toLowerCase();
   const visibleExpenses = useRange ? rangeExpenses : expenses;
   const filtered = visibleExpenses.filter((expense) => {
+    // * Both the chosen category and the case-insensitive description must match.
     const matchesCategory =
       filterCat === "All" || expense.category === filterCat;
     const matchesSearch = expense.description

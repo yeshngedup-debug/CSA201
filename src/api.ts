@@ -11,6 +11,8 @@ export interface ApiExpense {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  // * All API functions share this helper: it sends the HTTP request and
+  // * turns the JSON response into the type expected by the caller.
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
@@ -64,6 +66,7 @@ export async function fetchExpenseRange(
   from: string,
   to: string,
 ): Promise<ApiExpense[]> {
+  // * URLSearchParams encodes the inclusive start and end dates in the URL.
   const query = new URLSearchParams({ from, to });
   const result = await request<{ expenses: ApiExpense[] }>(
     `/expenses/range?${query}`,
@@ -74,6 +77,7 @@ export async function fetchExpenseRange(
 export async function addExpense(
   expense: Omit<ApiExpense, "id"> & { id?: string },
 ): Promise<ApiExpense> {
+  // * Convert the form data to JSON; the backend validates and saves it.
   const result = await request<{ expense: ApiExpense }>("/expenses", {
     method: "POST",
     body: JSON.stringify(expense),
@@ -82,6 +86,7 @@ export async function addExpense(
 }
 
 export async function deleteExpense(id: string): Promise<void> {
+  // * Encode the ID so characters in it cannot change the URL path.
   await request<{ expense: ApiExpense }>(
     `/expenses/${encodeURIComponent(id)}`,
     { method: "DELETE" },

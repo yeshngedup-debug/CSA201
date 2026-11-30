@@ -37,6 +37,7 @@ public class HashTable<K, V> {
     if (key == null) {
       throw new IllegalArgumentException("HashTable key cannot be null");
     }
+    // * Mask the sign bit, then use remainder to select a valid bucket.
     return (key.hashCode() & 0x7fffffff) % table.length;
   }
 
@@ -65,6 +66,7 @@ public class HashTable<K, V> {
 
   /** Look up a value by key. Returns null when the key is absent. */
   public V get(K key) {
+    // * A collision may put several keys in one bucket, so check the whole chain.
     Entry<K, V> current = table[indexOf(key)];
     while (current != null) {
       if (current.key.equals(key)) return current.value;

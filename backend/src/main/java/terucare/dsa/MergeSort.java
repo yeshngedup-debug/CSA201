@@ -48,6 +48,7 @@ public final class MergeSort {
 
     // * Compare the first remaining item in each half.
     while (i < left.size() && j < right.size()) {
+      // * Taking the left item on a tie preserves the original order of equals.
       if (comparator.compare(left.get(i), right.get(j)) <= 0) {
         result.add(left.get(i)); // left element wins ties (stability)
         i++;

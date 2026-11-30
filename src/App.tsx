@@ -16,6 +16,7 @@ export default function App() {
   const [showModal, setShowModal] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
 
+  // * Components report success or failure through this shared notification list.
   const notify = useCallback((message: string, type: Toast["type"]) => {
     setToasts((current) => [...current, { id: uid(), message, type }]);
   }, []);
@@ -29,6 +30,7 @@ export default function App() {
     undoLast,
     clearAll,
   } = useExpenses(notify);
+  // * Pass these values and callbacks to the views; the hook owns API updates.
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -36,6 +38,7 @@ export default function App() {
 
   // ! Descriptions are written as-is, so commas and quotes are not escaped.
   const exportCSV = useCallback(() => {
+    // * Build a browser download from the expenses already in memory.
     const header = "Date,Description,Category,Amount\n";
     const rows = expenses
       .map((e) => `${e.date},${e.description},${e.category},${e.amount}`)

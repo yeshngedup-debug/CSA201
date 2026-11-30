@@ -30,6 +30,7 @@ public class ApiServer {
   }
 
   public void start() throws IOException {
+    // * Send requests beginning with /api to handle() using a small worker pool.
     server = HttpServer.create(new InetSocketAddress(port), 0);
     server.createContext("/api", this::handle);
     server.setExecutor(Executors.newFixedThreadPool(4));
@@ -47,7 +48,7 @@ public class ApiServer {
     addCorsHeaders(exchange);
     String method = exchange.getRequestMethod();
     if (method.equals("OPTIONS")) {
-      // CORS preflight
+      // * Browsers use this preflight request to check cross-origin permissions.
       respond(exchange, 204, null);
       return;
     }
@@ -57,6 +58,7 @@ public class ApiServer {
     try {
       route(exchange, method, path, query);
     } catch (ExpenseService.ValidationException e) {
+      // * Return field errors as HTTP 400 so the frontend can show the message.
       Map<String, Object> body = new LinkedHashMap<>();
       body.put("error", e.getMessage());
       body.put("fields", e.fields);
@@ -94,6 +96,7 @@ public class ApiServer {
           body.put("canUndo", stats.get("canUndo"));
           respond(exchange, 200, body);
         } else if (path.equals("/api/expenses")) {
+          // * A snapshot keeps the list, summary, and undo status consistent.
           Map<String, String> params = parseQuery(query);
           ExpenseService.Snapshot snapshot = service.snapshot();
           List<Expense> all = snapshot.expenses();
@@ -115,6 +118,7 @@ public class ApiServer {
           body.put("summary", snapshot.summary());
           respond(exchange, 200, body);
         } else if (path.equals("/api/expenses/range")) {
+          // * The service searches its date tree; an optional category filters it.
           Map<String, String> params = parseQuery(query);
           String categoryFilter = params.get("category");
           List<Expense> found = service.searchByDateRange(
@@ -186,6 +190,7 @@ public class ApiServer {
       }
       case "POST" -> {
         if (path.equals("/api/expenses")) {
+          // * Read JSON into a model, then let the service validate and save it.
           Map<?, ?> body = readJsonObject(exchange);
           Expense candidate = new Expense(
             str(body.get("id")),
@@ -202,6 +207,7 @@ public class ApiServer {
             Map.of("expense", expenseMap(saved), "canUndo", true)
           );
         } else if (path.equals("/api/undo")) {
+          // * Convert the restored or removed expense back into response JSON.
           Map<String, Object> result = service.undo();
           if (result == null) {
             respond(exchange, 404, Map.of("error", "Nothing to undo"));
@@ -215,6 +221,7 @@ public class ApiServer {
         }
       }
       case "DELETE" -> {
+        // * The collection path clears everything; a path with an ID removes one.
         if (path.equals("/api/expenses")) {
           service.clearAll();
           respond(exchange, 200, Map.of("cleared", true, "canUndo", false));

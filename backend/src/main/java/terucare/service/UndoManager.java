@@ -19,6 +19,7 @@ public class UndoManager {
 
   private final Stack<UndoRecord> history = new Stack<>();
 
+  // * Record both the operation and its expense so the service can reverse it.
   public void recordAdd(Expense expense) {
     history.push(new UndoRecord(OpType.ADD, expense));
   }
@@ -33,6 +34,7 @@ public class UndoManager {
   }
 
   public boolean canUndo() {
+    // * The UI can enable Undo when at least one operation is on the stack.
     return !history.isEmpty();
   }
 

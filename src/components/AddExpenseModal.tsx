@@ -16,6 +16,7 @@ export function AddExpenseModal({
     description: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // * Check the visible fields before sending; Java performs its own validation.
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
     if (!form.amount || Number(form.amount) <= 0)
@@ -26,6 +27,7 @@ export function AddExpenseModal({
   };
 
   const submit = (e: React.FormEvent) => {
+    // * Stop the browser's normal form reload, then send a cleaned expense.
     e.preventDefault();
     if (!validate()) return;
     onAdd({
@@ -35,6 +37,7 @@ export function AddExpenseModal({
       category: form.category,
       description: form.description.trim(),
     });
+    // ! The modal closes immediately; API success or failure appears as a toast.
     onClose();
   };
 

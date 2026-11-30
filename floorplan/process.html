@@ -269,6 +269,7 @@
       </div>
       <nav aria-label="Walkthrough sections">
         <strong>Sections:</strong>
+        <a href="#current-code-locations">Current code locations</a> ?
         <a href="#backend-workflow">Backend workflow</a> ·
         <a href="#frontend-information">Frontend information</a> ·
         <a href="#function-reference">Functions by file</a> ·
@@ -286,6 +287,583 @@
         <a href="#function-details">Detailed functions</a>
       </nav>
 
+      <section id="current-code-locations">
+        <h2>Current code locations and function guide</h2>
+        <p>
+          These line numbers were checked against the current files. Open a file
+          using its link, then go to the listed line. The explanations above
+          describe the order in which the functions run. Line numbers can change
+          after later edits.
+        </p>
+        <p>
+          <strong>Where code comes from:</strong> the functions below are
+          written in this project. Functions such as <code>fetch()</code>,
+          <code>JSON.stringify()</code>, <code>Array.filter()</code> and
+          <code>Files.readString()</code> come from the browser, JavaScript or
+          the Java standard library.
+        </p>
+        <details>
+          <summary>Frontend: starting and coordinating the app</summary>
+          <p><a href="../src/App.tsx">src/App.tsx</a></p>
+          <ul>
+            <li>
+              <strong>App()</strong> - line 14. Keeps the selected page, modal
+              and messages in React state; passes data and actions to the
+              views.<br /><code>export default function App() {</code>
+            </li>
+            <li>
+              <strong>notify()</strong> - line 20. Adds a message to the toast
+              list.<br /><code
+                >const notify = useCallback((message: string, type:
+                Toast["type"]) =&gt; {</code
+              >
+            </li>
+            <li>
+              <strong>exportCSV()</strong> - line 40. Builds a CSV download from
+              the currently loaded expenses.<br /><code
+                >const exportCSV = useCallback(() =&gt; {</code
+              >
+            </li>
+            <li>
+              <strong>handler()</strong> - line 58. Handles the keyboard
+              shortcuts and closes the modal on Escape.<br /><code
+                >const handler = (e: KeyboardEvent) =&gt; {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Frontend: the add form</summary>
+          <p>
+            <a href="../src/components/AddExpenseModal.tsx"
+              >src/components/AddExpenseModal.tsx</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>AddExpenseModal()</strong> - line 5. Stores the form
+              fields and renders the input controls.<br /><code
+                >export function AddExpenseModal({</code
+              >
+            </li>
+            <li>
+              <strong>validate()</strong> - line 20. Checks the amount and
+              description and stores any messages beside the fields.<br /><code
+                >const validate = (): boolean =&gt; {</code
+              >
+            </li>
+            <li>
+              <strong>submit()</strong> - line 29. Stops the page reload,
+              validates, converts the amount to a number and calls onAdd. The
+              modal closes before the API request finishes.<br /><code
+                >const submit = (e: React.FormEvent) =&gt; {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Frontend: loading and changing data</summary>
+          <p>
+            <a href="../src/hooks/useExpenses.ts">src/hooks/useExpenses.ts</a>
+          </p>
+          <ul>
+            <li>
+              <strong>useExpenses()</strong> - line 14. Holds the backend
+              expense list, summary, undo state and connection status.<br /><code
+                >export function useExpenses(notify: Notify) {</code
+              >
+            </li>
+            <li>
+              <strong>refresh()</strong> - line 22. Calls fetchExpenses(),
+              converts each record with fromApi(), and updates state. A counter
+              prevents older replies replacing newer ones.<br /><code
+                >const refresh = useCallback(async () =&gt; {</code
+              >
+            </li>
+            <li>
+              <strong>addExpense()</strong> - line 48. Calls the API to add an
+              expense, shows a message and reloads the snapshot.<br /><code
+                >const addExpense = useCallback(</code
+              >
+            </li>
+            <li>
+              <strong>deleteExpense()</strong> - line 65. Sends the ID to the
+              API and reloads after a successful delete.<br /><code
+                >const deleteExpense = useCallback(</code
+              >
+            </li>
+            <li>
+              <strong>undoLast()</strong> - line 79. Asks the backend to reverse
+              the last action and then reloads.<br /><code
+                >const undoLast = useCallback(async () =&gt; {</code
+              >
+            </li>
+            <li>
+              <strong>clearAll()</strong> - line 95. Asks the backend to clear
+              expenses and reloads the result.<br /><code
+                >const clearAll = useCallback(async () =&gt; {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Frontend: HTTP functions</summary>
+          <p><a href="../src/api.ts">src/api.ts</a></p>
+          <ul>
+            <li>
+              <strong>request()</strong> - line 13. Uses the browser fetch()
+              function to send a request, read JSON and report errors.<br /><code
+                >async function request&lt;T&gt;(path: string, init?:
+                RequestInit): Promise&lt;T&gt; {</code
+              >
+            </li>
+            <li>
+              <strong>fetchExpenses()</strong> - line 61. Sends GET /expenses to
+              load the list, summary and undo status.<br /><code
+                >export function fetchExpenses():
+                Promise&lt;ExpenseListResponse&gt; {</code
+              >
+            </li>
+            <li>
+              <strong>fetchExpenseRange()</strong> - line 65. Uses
+              URLSearchParams to send the inclusive start and end dates.<br /><code
+                >export async function fetchExpenseRange(</code
+              >
+            </li>
+            <li>
+              <strong>addExpense()</strong> - line 77. Uses JSON.stringify() to
+              send a POST request with the expense.<br /><code
+                >export async function addExpense(</code
+              >
+            </li>
+            <li>
+              <strong>deleteExpense()</strong> - line 88. Sends DELETE with an
+              encoded expense ID.<br /><code
+                >export async function deleteExpense(id: string):
+                Promise&lt;void&gt; {</code
+              >
+            </li>
+            <li>
+              <strong>undoLast()</strong> - line 96. Sends POST /undo.<br /><code
+                >export function undoLast(): Promise&lt;UndoResponse&gt; {</code
+              >
+            </li>
+            <li>
+              <strong>clearAllExpenses()</strong> - line 100. Sends DELETE
+              /expenses to remove all records.<br /><code
+                >export async function clearAllExpenses(): Promise&lt;void&gt;
+                {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Frontend: dashboard and filters</summary>
+          <p>
+            <a href="../src/views/DashboardView.tsx"
+              >src/views/DashboardView.tsx</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>DashboardView()</strong> - line 16. Uses the backend
+              summary for totals and category ranking, and the expense list to
+              calculate daily and monthly values.<br /><code
+                >export function DashboardView({</code
+              >
+            </li>
+            <li>
+              <strong>insights calculation</strong> - line 74. Uses reduce(),
+              sort() and the daily totals to prepare the insight cards.<br /><code
+                >const insights = useMemo&lt;Insight[]&gt;(() =&gt; {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Frontend: transaction filtering</summary>
+          <p>
+            <a href="../src/views/TransactionsView.tsx"
+              >src/views/TransactionsView.tsx</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>TransactionsView()</strong> - line 14. Manages the date,
+              category and text filters.<br /><code
+                >export function TransactionsView({</code
+              >
+            </li>
+            <li>
+              <strong>date range effect</strong> - line 30. Calls
+              fetchExpenseRange() when dates are selected; ignores a reply if
+              the effect has already been cleaned up.<br /><code
+                >useEffect(() =&gt; {</code
+              >
+            </li>
+            <li>
+              <strong>filtered expenses</strong> - line 63. Uses the JavaScript
+              array filter() method for category and description matching.<br /><code
+                >const filtered = visibleExpenses.filter((expense) =&gt; {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Frontend: API record conversion</summary>
+          <p><a href="../src/types.ts">src/types.ts</a></p>
+          <ul>
+            <li>
+              <strong>fromApi()</strong> - line 35. Copies the API record into
+              the frontend expense type and treats its category as a supported
+              Category.<br /><code
+                >export function fromApi(e: ApiExpense): Expense {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Backend: startup</summary>
+          <p>
+            <a href="../backend/src/main/java/terucare/Main.java"
+              >backend/src/main/java/terucare/Main.java</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>main()</strong> - line 14. Creates the store, service and
+              HTTP server to start the application.<br /><code
+                >public static void main(String[] args) throws Exception {</code
+              >
+            </li>
+            <li>
+              <strong>resolvePort()</strong> - line 42. Chooses which port the
+              backend should listen on.<br /><code
+                >private static int resolvePort(String[] args) {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Backend: HTTP routes</summary>
+          <p>
+            <a href="../backend/src/main/java/terucare/server/ApiServer.java"
+              >backend/src/main/java/terucare/server/ApiServer.java</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>start()</strong> - line 32. Creates the JDK HTTP server
+              and connects /api to handle().<br /><code
+                >public void start() throws IOException {</code
+              >
+            </li>
+            <li>
+              <strong>handle()</strong> - line 46. Reads the request, calls
+              route() and turns exceptions into HTTP responses.<br /><code
+                >private void handle(HttpExchange exchange) throws IOException
+                {</code
+              >
+            </li>
+            <li>
+              <strong>route()</strong> - line 80. Chooses the service operation
+              from the HTTP method and URL.<br /><code
+                >private void route(</code
+              >
+            </li>
+            <li>
+              <strong>readJsonObject()</strong> - line 274. Reads a request body
+              and checks that its JSON is an object.<br /><code
+                >private Map&lt;?, ?&gt; readJsonObject(HttpExchange exchange)
+                throws IOException {</code
+              >
+            </li>
+            <li>
+              <strong>respond()</strong> - line 355. Writes the response status
+              and JSON body back to the client.<br /><code
+                >private void respond(</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Backend: expense operations</summary>
+          <p>
+            <a
+              href="../backend/src/main/java/terucare/service/ExpenseService.java"
+              >backend/src/main/java/terucare/service/ExpenseService.java</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>ExpenseService()</strong> - line 54. Loads saved expenses
+              and indexes each one at startup.<br /><code
+                >public ExpenseService(FileStore store) {</code
+              >
+            </li>
+            <li>
+              <strong>listAll()</strong> - line 63. Returns expenses in
+              descending tree-key order.<br /><code
+                >public synchronized List&lt;Expense&gt; listAll() {</code
+              >
+            </li>
+            <li>
+              <strong>snapshot()</strong> - line 74. Reads the list, summary and
+              undo state together under the service lock.<br /><code
+                >public synchronized Snapshot snapshot() {</code
+              >
+            </li>
+            <li>
+              <strong>searchByDateRange()</strong> - line 83. Checks both dates
+              and asks the tree for keys within the inclusive range.<br /><code
+                >public synchronized List&lt;Expense&gt;
+                searchByDateRange(String from, String to) {</code
+              >
+            </li>
+            <li>
+              <strong>rankedCategories()</strong> - line 102. Reads category
+              totals from the hash table and orders them with merge sort.<br /><code
+                >public synchronized List&lt;Map.Entry&lt;String, Double&gt;&gt;
+                rankedCategories() {</code
+              >
+            </li>
+            <li>
+              <strong>summary()</strong> - line 115. Calculates total, count,
+              average and category information.<br /><code
+                >public synchronized Map&lt;String, Object&gt; summary() {</code
+              >
+            </li>
+            <li>
+              <strong>add()</strong> - line 145. Validates, selects an ID,
+              indexes the expense, records undo and saves the list.<br /><code
+                >public synchronized Expense add(</code
+              >
+            </li>
+            <li>
+              <strong>delete()</strong> - line 170. Finds an expense by ID,
+              removes it from indexes, records undo and saves.<br /><code
+                >public synchronized Expense delete(String id) {</code
+              >
+            </li>
+            <li>
+              <strong>undo()</strong> - line 183. Pops one history record and
+              reverses an add or delete when possible.<br /><code
+                >public synchronized Map&lt;String, Object&gt; undo() {</code
+              >
+            </li>
+            <li>
+              <strong>clearAll()</strong> - line 222. Clears every index and
+              undo history, then saves an empty list.<br /><code
+                >public synchronized void clearAll() {</code
+              >
+            </li>
+            <li>
+              <strong>index()</strong> - line 234. Adds the expense to the date
+              tree and ID table, and updates its category total.<br /><code
+                >private void index(Expense expense) {</code
+              >
+            </li>
+            <li>
+              <strong>unindex()</strong> - line 246. Removes the expense from
+              the tree and ID table, and adjusts the category total.<br /><code
+                >private void unindex(Expense expense) {</code
+              >
+            </li>
+            <li>
+              <strong>uniqueId()</strong> - line 258. Keeps an unused requested
+              ID or generates another ID.<br /><code
+                >private String uniqueId(String requested) {</code
+              >
+            </li>
+            <li>
+              <strong>validate()</strong> - line 271. Checks the date, amount,
+              category and description, collecting field errors.<br /><code
+                >private Map&lt;String, String&gt; validate(Expense e) {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Backend: undo history</summary>
+          <p>
+            <a href="../backend/src/main/java/terucare/service/UndoManager.java"
+              >backend/src/main/java/terucare/service/UndoManager.java</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>recordAdd()</strong> - line 23. Pushes an ADD record onto
+              the stack.<br /><code
+                >public void recordAdd(Expense expense) {</code
+              >
+            </li>
+            <li>
+              <strong>recordDelete()</strong> - line 27. Pushes a DELETE record
+              onto the stack.<br /><code
+                >public void recordDelete(Expense expense) {</code
+              >
+            </li>
+            <li>
+              <strong>undo()</strong> - line 32. Pops the most recent record for
+              the service to reverse.<br /><code
+                >public UndoRecord undo() {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Backend: date tree</summary>
+          <p>
+            <a
+              href="../backend/src/main/java/terucare/dsa/BinarySearchTree.java"
+              >backend/src/main/java/terucare/dsa/BinarySearchTree.java</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>insert()</strong> - line 38. Compares keys and walks left
+              or right to add a node.<br /><code
+                >public boolean insert(String key, T payload) {</code
+              >
+            </li>
+            <li>
+              <strong>find()</strong> - line 74. Follows the search path to find
+              a key.<br /><code>public T find(String key) {</code>
+            </li>
+            <li>
+              <strong>delete()</strong> - line 96. Removes a node and keeps the
+              tree ordered.<br /><code>public T delete(String key) {</code>
+            </li>
+            <li>
+              <strong>inOrder()</strong> - line 129. Visits left, node, right to
+              produce ascending order.<br /><code
+                >public List&lt;T&gt; inOrder() {</code
+              >
+            </li>
+            <li>
+              <strong>reverseInOrder()</strong> - line 144. Visits right, node,
+              left to produce descending order.<br /><code
+                >public List&lt;T&gt; reverseInOrder() {</code
+              >
+            </li>
+            <li>
+              <strong>rangeSearch()</strong> - line 163. Collects keys in the
+              requested range and skips branches that cannot match.<br /><code
+                >public List&lt;T&gt; rangeSearch(String fromKey, String toKey)
+                {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Backend: hash table</summary>
+          <p>
+            <a href="../backend/src/main/java/terucare/dsa/HashTable.java"
+              >backend/src/main/java/terucare/dsa/HashTable.java</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>indexOf()</strong> - line 36. Uses a key hash and the
+              table size to select a bucket.<br /><code
+                >private int indexOf(K key) {</code
+              >
+            </li>
+            <li>
+              <strong>put()</strong> - line 45. Adds or replaces an entry,
+              following the bucket chain when keys collide.<br /><code
+                >public V put(K key, V value) {</code
+              >
+            </li>
+            <li>
+              <strong>get()</strong> - line 68. Searches a bucket chain for a
+              matching key.<br /><code>public V get(K key) {</code>
+            </li>
+            <li>
+              <strong>remove()</strong> - line 83. Unlinks a matching entry from
+              its bucket chain.<br /><code>public V remove(K key) {</code>
+            </li>
+            <li>
+              <strong>resize()</strong> - line 126. Creates a larger array and
+              places the existing entries into new buckets.<br /><code
+                >private void resize() {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Backend: stack and sorting</summary>
+          <p>
+            <a href="../backend/src/main/java/terucare/dsa/Stack.java"
+              >backend/src/main/java/terucare/dsa/Stack.java</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>push()</strong> - line 24. Adds a node to the top of the
+              stack.<br /><code>public void push(T value) {</code>
+            </li>
+            <li>
+              <strong>pop()</strong> - line 31. Removes and returns the top
+              node, or returns null when empty.<br /><code
+                >public T pop() {</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Backend: merge sort</summary>
+          <p>
+            <a href="../backend/src/main/java/terucare/dsa/MergeSort.java"
+              >backend/src/main/java/terucare/dsa/MergeSort.java</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>sort()</strong> - line 19. Copies the input and begins
+              sorting it.<br /><code
+                >public static &lt;T&gt; List&lt;T&gt; sort(List&lt;T&gt; input,
+                Comparator&lt;T&gt; comparator) {</code
+              >
+            </li>
+            <li>
+              <strong>mergeSort()</strong> - line 23. Divides the list into
+              smaller halves and sorts each half.<br /><code
+                >private static &lt;T&gt; List&lt;T&gt; mergeSort(</code
+              >
+            </li>
+            <li>
+              <strong>merge()</strong> - line 40. Combines two sorted halves,
+              taking the left item first when values are equal.<br /><code
+                >private static &lt;T&gt; List&lt;T&gt; merge(</code
+              >
+            </li>
+          </ul>
+        </details>
+        <details>
+          <summary>Backend: saved file</summary>
+          <p>
+            <a href="../backend/src/main/java/terucare/store/FileStore.java"
+              >backend/src/main/java/terucare/store/FileStore.java</a
+            >
+          </p>
+          <ul>
+            <li>
+              <strong>load()</strong> - line 28. Reads JSON from disk and
+              converts its records to Expense objects.<br /><code
+                >public List&lt;Expense&gt; load() {</code
+              >
+            </li>
+            <li>
+              <strong>save()</strong> - line 79. Writes the current list to a
+              temporary JSON file and moves it into place. A save failure is
+              logged, not returned to the caller.<br /><code
+                >public void save(List&lt;Expense&gt; expenses) {</code
+              >
+            </li>
+          </ul>
+        </details>
+      </section>
       <div id="backend-workflow">
         <h2>Section 1: Backend workflow</h2>
         <p>
@@ -304,8 +882,8 @@
           <ol>
             <li>
               <a href="../backend/src/main/java/terucare/Main.java">Main.java</a
-              >, line 14: <code>main()</code> starts the backend.
-              <code>resolvePort()</code> at line 42 selects the port.
+              >: <code>main()</code> starts the backend.
+              <code>resolvePort()</code> selects the port.
             </li>
             <li>
               <code>FileStore</code> gets the path to the expense file. The
@@ -313,20 +891,21 @@
                 href="../backend/src/main/java/terucare/service/ExpenseService.java"
                 >ExpenseService</a
               >
-              constructor at line 54 calls <code>load()</code>, then calls
+              constructor calls <code>load()</code>, then calls
               <code>index()</code> for each saved expense.
             </li>
             <li>
               <a href="../backend/src/main/java/terucare/store/FileStore.java"
                 >FileStore.load()</a
-              >, line 28, reads JSON. If the file is missing, it returns an
-              empty list.
+              >
+              reads JSON. If the file is missing, it returns an empty list.
             </li>
             <li>
               <a href="../backend/src/main/java/terucare/server/ApiServer.java"
                 >ApiServer.start()</a
-              >, line 32, opens the server and connects requests under
-              <code>/api</code> to <code>handle()</code>.
+              >
+              opens the server and connects requests under <code>/api</code> to
+              <code>handle()</code>.
             </li>
           </ol>
         </section>
@@ -343,47 +922,48 @@
             <li>
               <a href="../src/components/AddExpenseModal.tsx"
                 >AddExpenseModal.tsx</a
-              >, lines 19 and 28: <code>submit()</code> stops the page from
-              reloading and calls <code>validate()</code>. If the amount or
-              description is invalid, it shows an error and stops.
+              >: <code>submit()</code> stops the page from reloading and calls
+              <code>validate()</code>. If the amount or description is invalid,
+              it shows an error and stops.
             </li>
             <li>
               <code>onAdd()</code> passes the form values to
-              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line 35.
-              The modal closes without waiting for the request.
+              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>. The
+              modal closes without waiting for the request.
             </li>
             <li>
-              <a href="../src/api.ts">api.addExpense()</a>, line 59, turns the
-              expense into JSON. <code>request()</code>, line 20, sends
+              <a href="../src/api.ts">api.addExpense()</a> turns the expense
+              into JSON. <code>request()</code> sends
               <code>POST /api/expenses</code>.
             </li>
             <li>
               <a href="../backend/src/main/java/terucare/server/ApiServer.java"
                 >ApiServer.handle()</a
-              >, line 45, calls <code>route()</code>, line 78. The POST route
-              reads the JSON, creates an <code>Expense</code>, and calls
-              <code>service.add()</code>.
+              >
+              calls <code>route()</code>. The POST route reads the JSON, creates
+              an <code>Expense</code>, and calls <code>service.add()</code>.
             </li>
             <li>
               <a
                 href="../backend/src/main/java/terucare/service/ExpenseService.java"
                 >ExpenseService.add()</a
-              >, line 130, calls <code>validate()</code>, line 251. It checks
-              the date, amount, category, and description. If invalid, the API
-              sends a 400 error.
+              >
+              calls <code>validate()</code>. It checks the date, amount,
+              category, and description. If invalid, the API sends a 400 error.
             </li>
             <li>
               If valid, <code>uniqueId()</code> chooses an ID and
-              <code>round2()</code> rounds the amount. <code>index()</code>,
-              line 215, adds the expense to the date tree and ID table and
-              updates the category total.
+              <code>round2()</code> rounds the amount. <code>index()</code> adds
+              the expense to the date tree and ID table and updates the category
+              total.
             </li>
             <li>
               <code>recordAdd()</code> calls <code>Stack.push()</code> so the
               action can be undone. <code>listAll()</code> gets the expenses and
               <a href="../backend/src/main/java/terucare/store/FileStore.java"
                 >save()</a
-              >, line 77, writes them to JSON.
+              >
+              writes them to JSON.
             </li>
             <li>
               The API returns the saved expense. The hook shows a success
@@ -414,23 +994,22 @@
               <code>onDelete(id)</code>.
             </li>
             <li>
-              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line 54,
-              calls <a href="../src/api.ts">api.deleteExpense()</a>, line 69. It
-              sends <code>DELETE /api/expenses/{id}</code>.
+              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> calls
+              <a href="../src/api.ts">api.deleteExpense()</a>. It sends
+              <code>DELETE /api/expenses/{id}</code>.
             </li>
             <li>
               The API calls
               <a
                 href="../backend/src/main/java/terucare/service/ExpenseService.java"
                 >delete()</a
-              >, line 154. <code>byId.get()</code> finds the expense. If it is
-              missing, the API returns 404.
+              >. <code>byId.get()</code> finds the expense. If it is missing,
+              the API returns 404.
             </li>
             <li>
-              <code>unindex()</code>, line 227, removes it from the tree and ID
-              table and updates the category total.
-              <code>recordDelete()</code> pushes an undo record;
-              <code>save(listAll())</code> saves the list.
+              <code>unindex()</code> removes it from the tree and ID table and
+              updates the category total. <code>recordDelete()</code> pushes an
+              undo record; <code>save(listAll())</code> saves the list.
             </li>
             <li>
               When the request succeeds, the hook reloads the list and summary
@@ -450,22 +1029,24 @@
           <ol>
             <li>
               The Undo button calls
-              <a href="../src/hooks/useExpenses.ts">undoLast()</a>, line 71.
-              <a href="../src/api.ts">api.undoLast()</a>, line 76, sends
+              <a href="../src/hooks/useExpenses.ts">undoLast()</a>.
+              <a href="../src/api.ts">api.undoLast()</a> sends
               <code>POST /api/undo</code>.
             </li>
             <li>
               <a
                 href="../backend/src/main/java/terucare/service/ExpenseService.java"
                 >ExpenseService.undo()</a
-              >, line 166, calls
+              >
+              calls
               <a
                 href="../backend/src/main/java/terucare/service/UndoManager.java"
                 >UndoManager.undo()</a
               >. This calls
               <a href="../backend/src/main/java/terucare/dsa/Stack.java"
                 >Stack.pop()</a
-              >, line 31, to remove the most recent action.
+              >
+              to remove the most recent action.
             </li>
             <li>
               If that action was ADD, <code>unindex()</code> removes the
@@ -492,16 +1073,17 @@
           <ol>
             <li>
               The sidebar calls <code>onClear</code>.
-              <a href="../src/hooks/useExpenses.ts">useExpenses.clearAll()</a>,
-              line 94, calls <a href="../src/api.ts">clearAllExpenses()</a>,
-              line 80, which sends <code>DELETE /api/expenses</code>.
+              <a href="../src/hooks/useExpenses.ts">useExpenses.clearAll()</a>
+              calls <a href="../src/api.ts">clearAllExpenses()</a>, which sends
+              <code>DELETE /api/expenses</code>.
             </li>
             <li>
               <a
                 href="../backend/src/main/java/terucare/service/ExpenseService.java"
                 >ExpenseService.clearAll()</a
-              >, line 204, clears the tree, both hash tables, and undo history,
-              then saves an empty list.
+              >
+              clears the tree, both hash tables, and undo history, then saves an
+              empty list.
             </li>
             <li>
               After the response, React clears its displayed list. Clear all
@@ -530,22 +1112,23 @@
               <a
                 href="../backend/src/main/java/terucare/service/ExpenseService.java"
                 >searchByDateRange()</a
-              >, line 69. It checks the dates and calls
+              >. It checks the dates and calls
               <a
                 href="../backend/src/main/java/terucare/dsa/BinarySearchTree.java"
                 >rangeSearch()</a
-              >, line 156.
+              >.
             </li>
             <li>
               The tree visits matching dates and skips branches that cannot
               match. The API may also filter the result by category.
             </li>
             <li>
-              The ranking route calls <code>rankedCategories()</code>, line 88.
-              It reads category totals from the hash table and calls
+              The ranking route calls <code>rankedCategories()</code>. It reads
+              category totals from the hash table and calls
               <a href="../backend/src/main/java/terucare/dsa/MergeSort.java"
                 >MergeSort.sort()</a
-              >, line 19, to order them from largest to smallest.
+              >
+              to order them from largest to smallest.
             </li>
             <li>
               <code>summary()</code> also calculates totals and calls
@@ -563,11 +1146,10 @@
               <a
                 href="../backend/src/main/java/terucare/dsa/BinarySearchTree.java"
                 >BinarySearchTree.java</a
-              >: <code>insert()</code> at line 38 moves left or right to add an
-              expense. <code>delete()</code> at line 91 handles zero, one, or
-              two children. <code>reverseInOrder()</code> at line 138 reads
-              newest keys first. <code>rangeSearch()</code> at line 156 finds
-              keys between two dates.
+              >: <code>insert()</code> moves left or right to add an expense.
+              <code>delete()</code> handles zero, one, or two children.
+              <code>reverseInOrder()</code> reads newest keys first.
+              <code>rangeSearch()</code> finds keys between two dates.
             </p>
           </details>
           <details>
@@ -575,10 +1157,9 @@
             <p>
               <a href="../backend/src/main/java/terucare/dsa/HashTable.java"
                 >HashTable.java</a
-              >: <code>put()</code>, line 44, stores an ID or category total.
-              <code>get()</code>, line 65, finds a value. <code>remove()</code>,
-              line 78, removes it. Entries in the same bucket form a linked
-              list.
+              >: <code>put()</code> stores an ID or category total.
+              <code>get()</code> finds a value. <code>remove()</code> removes
+              it. Entries in the same bucket form a linked list.
             </p>
           </details>
           <details>
@@ -586,9 +1167,9 @@
             <p>
               <a href="../backend/src/main/java/terucare/dsa/Stack.java"
                 >Stack.java</a
-              >: <code>push()</code>, line 24, puts an action on top.
-              <code>pop()</code>, line 31, removes the latest action. This is
-              last in, first out.
+              >: <code>push()</code> puts an action on top.
+              <code>pop()</code> removes the latest action. This is last in,
+              first out.
             </p>
           </details>
           <details>
@@ -596,9 +1177,9 @@
             <p>
               <a href="../backend/src/main/java/terucare/dsa/MergeSort.java"
                 >MergeSort.sort()</a
-              >, line 19, splits the list into smaller parts.
-              <code>merge()</code> puts the sorted parts back together. The
-              backend uses it for category ranking.
+              >, splits the list into smaller parts. <code>merge()</code> puts
+              the sorted parts back together. The backend uses it for category
+              ranking.
             </p>
           </details>
         </section>
@@ -611,8 +1192,8 @@
               length.
             </li>
             <li>
-              If a request fails, <a href="../src/api.ts">request()</a>, line
-              20, throws an error. The
+              If a request fails, <a href="../src/api.ts">request()</a>, throws
+              an error. The
               <a href="../src/hooks/useExpenses.ts">expense hook</a> shows an
               error message. If loading the list fails, it also sets the offline
               state.
@@ -620,9 +1201,10 @@
             <li>
               <a href="../backend/src/main/java/terucare/store/FileStore.java"
                 >FileStore.save()</a
-              >, line 77, writes a temporary file and moves it into place. If
-              saving fails, it logs the error but does not tell the API caller,
-              so a success response does not guarantee the file was saved.
+              >
+              writes a temporary file and moves it into place. If saving fails,
+              it logs the error but does not tell the API caller, so a success
+              response does not guarantee the file was saved.
             </li>
             <li>
               If loading fails, the backend tries to move the unreadable file to
@@ -657,16 +1239,17 @@
               <li>
                 When the app loads,
                 <a href="../src/hooks/useExpenses.ts">useExpenses.refresh()</a>
-                calls <a href="../src/api.ts">fetchExpenses()</a>, line 59.
-                Java's
+                calls <a href="../src/api.ts">fetchExpenses()</a>. Java's
                 <a
                   href="../backend/src/main/java/terucare/service/ExpenseService.java"
                   >listAll()</a
-                >, line 62, calls
+                >
+                calls
                 <a
                   href="../backend/src/main/java/terucare/dsa/BinarySearchTree.java"
                   >reverseInOrder()</a
-                >, line 142, to read the tree from newest key to oldest.
+                >
+                to read the tree from newest key to oldest.
               </li>
               <li>
                 The API returns that list to <code>App</code>, which passes it
@@ -677,10 +1260,9 @@
               </li>
               <li>
                 When you choose a date, <code>TransactionsView</code> calls
-                <a href="../src/api.ts">fetchExpenseRange()</a>, line 63. The
-                API calls <code>searchByDateRange()</code>, service line 80,
-                which calls the tree's <code>rangeSearch()</code>, tree line
-                160.
+                <a href="../src/api.ts">fetchExpenseRange()</a>. The API calls
+                <code>searchByDateRange()</code>, service, which calls the
+                tree's <code>rangeSearch()</code>, tree.
               </li>
               <li>
                 The matching expenses return to the transactions screen.
@@ -708,22 +1290,23 @@
                 <a
                   href="../backend/src/main/java/terucare/service/ExpenseService.java"
                   >ExpenseService.index()</a
-                >, line 226, uses
+                >
+                uses
                 <a href="../backend/src/main/java/terucare/dsa/HashTable.java"
                   >HashTable.put()</a
-                >, line 44, to store an expense by ID and update its category
-                total. This happens when an expense is loaded, added, or
-                restored.
+                >
+                to store an expense by ID and update its category total. This
+                happens when an expense is loaded, added, or restored.
               </li>
               <li>
-                When you delete an expense, <code>delete()</code>, service line
-                165, uses <code>byId.get()</code> to find it.
-                <code>unindex()</code>, line 238, removes its ID and reduces its
-                category total.
+                When you delete an expense, <code>delete()</code>, service, uses
+                <code>byId.get()</code> to find it.
+                <code>unindex()</code> removes its ID and reduces its category
+                total.
               </li>
               <li>
-                <code>summary()</code>, service line 112, returns the category
-                totals as part of the same snapshot as the expense list.
+                <code>summary()</code>, service, returns the category totals as
+                part of the same snapshot as the expense list.
                 <a href="../src/hooks/useExpenses.ts">useExpenses.refresh()</a>
                 stores that summary.
               </li>
@@ -759,7 +1342,8 @@
                 >. These call
                 <a href="../backend/src/main/java/terucare/dsa/Stack.java"
                   >Stack.push()</a
-                >, line 24, to put an action on top.
+                >
+                to put an action on top.
               </li>
               <li>
                 <a href="../src/components/Sidebar.tsx">Sidebar</a> receives
@@ -772,9 +1356,10 @@
                 <a
                   href="../backend/src/main/java/terucare/service/ExpenseService.java"
                   >ExpenseService.undo()</a
-                >, line 177, calls <code>UndoManager.undo()</code>, which calls
-                <code>Stack.pop()</code>, line 31. Java reverses the action and
-                saves the result.
+                >
+                calls <code>UndoManager.undo()</code>, which calls
+                <code>Stack.pop()</code>. Java reverses the action and saves the
+                result.
               </li>
               <li>
                 The hook reloads the expense list, summary, and
@@ -804,14 +1389,15 @@
                 <a
                   href="../backend/src/main/java/terucare/service/ExpenseService.java"
                   >summary()</a
-                >, line 112, calls <code>rankedCategories()</code>, line 99.
+                >
+                calls <code>rankedCategories()</code>.
               </li>
               <li>
                 <code>rankedCategories()</code> reads totals from the hash table
                 and calls
                 <a href="../backend/src/main/java/terucare/dsa/MergeSort.java"
                   >MergeSort.sort()</a
-                >, line 19, with a rule that puts larger totals first.
+                >, with a rule that puts larger totals first.
               </li>
               <li>
                 The sorted category totals and top category are included in the
@@ -861,8 +1447,8 @@
               <a
                 href="../backend/src/main/java/terucare/service/ExpenseService.java"
                 >listAll()</a
-              >, line 62. It calls <code>reverseInOrder()</code> to read the
-              tree in descending key order.
+              >. It calls <code>reverseInOrder()</code> to read the tree in
+              descending key order.
             </li>
             <li>
               The response contains <code>expenses</code>,
@@ -980,8 +1566,8 @@
               In
               <a href="../src/views/TransactionsView.tsx"
                 >TransactionsView.tsx</a
-              >, lines 19–20, <code>useState()</code> stores the selected
-              category and search text.
+              >, <code>useState()</code> stores the selected category and search
+              text.
             </li>
             <li>
               Typing calls <code>setSearch()</code>; choosing a category calls
@@ -1010,7 +1596,7 @@
             <li>
               <a href="../src/components/Sidebar.tsx">Sidebar</a> calls
               <code>onExport</code>, which is
-              <a href="../src/App.tsx">exportCSV()</a> at line 37.
+              <a href="../src/App.tsx">exportCSV()</a>.
             </li>
             <li>
               <code>map()</code> turns the loaded expenses into rows.
@@ -1042,9 +1628,9 @@
               sets it to false.
             </li>
             <li>
-              The keyboard handler at line 53 opens the form with Ctrl/Cmd+N,
-              calls <code>undoLast()</code> with Ctrl/Cmd+Z, and closes the
-              modal with Escape.
+              The keyboard handler opens the form with Ctrl/Cmd+N, calls
+              <code>undoLast()</code> with Ctrl/Cmd+Z, and closes the modal with
+              Escape.
             </li>
             <li>
               <code>notify()</code> adds a message to the toast list.
@@ -1072,11 +1658,11 @@
             </p>
             <ul>
               <li>
-                <code>main()</code> — line 14: creates the store, service and
-                API server, then starts the server.
+                <code>main()</code> —: creates the store, service and API
+                server, then starts the server.
               </li>
               <li>
-                <code>resolvePort()</code> — line 42: chooses the port from the
+                <code>resolvePort()</code> —: chooses the port from the
                 argument, environment variable or default.
               </li>
             </ul>
@@ -1089,17 +1675,14 @@
               >
             </p>
             <ul>
+              <li><code>FileStore()</code> —: remembers the data file path.</li>
               <li>
-                <code>FileStore()</code> — line 23: remembers the data file
-                path.
+                <code>load()</code> —: reads saved expenses, or returns an empty
+                list when the file is missing.
               </li>
               <li>
-                <code>load()</code> — line 28: reads saved expenses, or returns
-                an empty list when the file is missing.
-              </li>
-              <li>
-                <code>save()</code> — line 77: writes expenses as JSON using a
-                temporary file.
+                <code>save()</code> —: writes expenses as JSON using a temporary
+                file.
               </li>
             </ul>
           </details>
@@ -1112,18 +1695,17 @@
             </p>
             <ul>
               <li>
-                <code>Expense()</code> — lines 16 and 26: creates an expense,
-                with an optional note.
+                <code>Expense()</code> —: creates an expense, with an optional
+                note.
               </li>
               <li>
                 <code>getId()</code>, <code>getDate()</code>,
                 <code>getAmount()</code>, <code>getCategory()</code>,
-                <code>getDescription()</code>, <code>getNote()</code> — lines
-                42–62: return the saved fields.
+                <code>getDescription()</code>, <code>getNote()</code> —: return
+                the saved fields.
               </li>
               <li>
-                <code>bstKey()</code> — line 67: joins the date and ID for the
-                tree.
+                <code>bstKey()</code> —: joins the date and ID for the tree.
               </li>
             </ul>
           </details>
@@ -1139,30 +1721,30 @@
             </p>
             <ul>
               <li>
-                <code>start()</code> / <code>stop()</code> — lines 32 / 39:
-                start and stop the server.
+                <code>start()</code> / <code>stop()</code> — / 39: start and
+                stop the server.
               </li>
               <li>
-                <code>handle()</code> / <code>route()</code> — lines 45 / 78:
-                read each request, choose an action, and handle errors.
+                <code>handle()</code> / <code>route()</code> — / 78: read each
+                request, choose an action, and handle errors.
               </li>
               <li>
-                <code>expenseList()</code> / <code>expenseMap()</code> — lines
-                248 / 254: prepare expense data for a response.
+                <code>expenseList()</code> / <code>expenseMap()</code> — / 254:
+                prepare expense data for a response.
               </li>
               <li>
-                <code>readJsonObject()</code> / <code>parseQuery()</code> —
-                lines 265 / 277: read request data and URL parameters.
+                <code>readJsonObject()</code> / <code>parseQuery()</code> — /
+                277: read request data and URL parameters.
               </li>
               <li>
-                <code>str()</code> / <code>num()</code> — lines 292 / 296:
-                convert request values. <code>escapeCsv()</code> — line 308:
-                prepares text for backend CSV export.
+                <code>str()</code> / <code>num()</code> — / 296: convert request
+                values. <code>escapeCsv()</code> —: prepares text for backend
+                CSV export.
               </li>
               <li>
                 <code>safeMessage()</code>, <code>addCorsHeaders()</code>,
-                <code>respond()</code> — lines 321, 326, 346: prepare error
-                text, browser permissions, and HTTP responses.
+                <code>respond()</code> —: prepare error text, browser
+                permissions, and HTTP responses.
               </li>
             </ul>
           </details>
@@ -1176,29 +1758,26 @@
             </p>
             <ul>
               <li>
-                <code>ExpenseService()</code> — line 54: loads saved expenses
-                and indexes them.
+                <code>ExpenseService()</code> —: loads saved expenses and
+                indexes them.
               </li>
               <li>
                 <code>listAll()</code>, <code>searchByDateRange()</code>,
                 <code>rankedCategories()</code>, <code>summary()</code>,
-                <code>canUndo()</code> — lines 62, 69, 88, 101, 121: read
-                expenses and summaries.
+                <code>canUndo()</code> —: read expenses and summaries.
               </li>
               <li>
                 <code>add()</code>, <code>delete()</code>, <code>undo()</code>,
-                <code>clearAll()</code> — lines 130, 154, 166, 204: change the
-                data and save it.
+                <code>clearAll()</code> —: change the data and save it.
               </li>
               <li>
-                <code>index()</code> / <code>unindex()</code> — lines 215 / 227:
-                add or remove an expense from the tree and hash tables.
+                <code>index()</code> / <code>unindex()</code> — / 227: add or
+                remove an expense from the tree and hash tables.
               </li>
               <li>
                 <code>uniqueId()</code>, <code>validate()</code>,
-                <code>parseDate()</code>, <code>round2()</code> — lines 239,
-                251, 290, 303: choose an ID, check inputs, read dates and round
-                amounts.
+                <code>parseDate()</code>, <code>round2()</code> —: choose an ID,
+                check inputs, read dates and round amounts.
               </li>
             </ul>
           </details>
@@ -1211,13 +1790,11 @@
             </p>
             <ul>
               <li>
-                <code>parse()</code> — line 26: changes JSON text into Java
-                values.
+                <code>parse()</code> —: changes JSON text into Java values.
               </li>
               <li>
-                <code>write()</code> — line 221: changes Java values into JSON
-                text. Its private helper functions write values, numbers and
-                strings.
+                <code>write()</code> —: changes Java values into JSON text. Its
+                private helper functions write values, numbers and strings.
               </li>
             </ul>
           </details>
@@ -1234,25 +1811,25 @@
             </p>
             <ul>
               <li>
-                <code>size()</code> — line 30: returns the number of entries.
-                <code>insert()</code> — line 38: adds a key and value.
+                <code>size()</code> —: returns the number of entries.
+                <code>insert()</code> —: adds a key and value.
               </li>
               <li>
-                <code>contains()</code> / <code>find()</code> — lines 68 / 73:
-                check for a key and find its value.
+                <code>contains()</code> / <code>find()</code> — / 73: check for
+                a key and find its value.
               </li>
               <li>
-                <code>delete()</code> — line 91: removes an entry; its private
-                helper at line 99 handles the tree cases, and
-                <code>min()</code> at line 118 finds the successor.
+                <code>delete()</code> —: removes an entry; its private helper
+                handles the tree cases, and <code>min()</code> finds the
+                successor.
               </li>
               <li>
-                <code>inOrder()</code> / <code>reverseInOrder()</code> — lines
-                124 / 138: return values in ascending or descending key order.
+                <code>inOrder()</code> / <code>reverseInOrder()</code> — / 138:
+                return values in ascending or descending key order.
               </li>
               <li>
-                <code>rangeSearch()</code> — line 156: finds values between two
-                keys. <code>clear()</code> — line 178: empties the tree.
+                <code>rangeSearch()</code> —: finds values between two keys.
+                <code>clear()</code> —: empties the tree.
               </li>
             </ul>
           </details>
@@ -1264,19 +1841,17 @@
               >
             </p>
             <ul>
-              <li>
-                <code>indexOf()</code> — line 36: chooses a bucket for a key.
-              </li>
+              <li><code>indexOf()</code> —: chooses a bucket for a key.</li>
               <li>
                 <code>put()</code>, <code>get()</code>,
-                <code>containsKey()</code>, <code>remove()</code> — lines 44,
-                65, 73, 78: store, find, check and remove values.
+                <code>containsKey()</code>, <code>remove()</code> —: store,
+                find, check and remove values.
               </li>
               <li>
-                <code>keys()</code> — line 99: returns the stored keys.
-                <code>clear()</code> — line 108: empties the table.
-                <code>resize()</code> — line 120: grows the table and places
-                entries in new buckets.
+                <code>keys()</code> —: returns the stored keys.
+                <code>clear()</code> —: empties the table.
+                <code>resize()</code> —: grows the table and places entries in
+                new buckets.
               </li>
             </ul>
           </details>
@@ -1294,20 +1869,19 @@
             </p>
             <ul>
               <li>
-                <code>push()</code> / <code>pop()</code> — Stack lines 24 / 31:
-                add or remove the top item. <code>peek()</code> — line 41: reads
-                the top without removing it.
+                <code>push()</code> / <code>pop()</code> — Stack / 31: add or
+                remove the top item. <code>peek()</code> —: reads the top
+                without removing it.
               </li>
               <li>
                 <code>isEmpty()</code>, <code>size()</code>,
-                <code>clear()</code> — Stack lines 45, 49, 54: check or reset
-                the stack.
+                <code>clear()</code> — Stack: check or reset the stack.
               </li>
               <li>
                 <code>recordAdd()</code>, <code>recordDelete()</code>,
                 <code>undo()</code>, <code>canUndo()</code>,
-                <code>clear()</code> — UndoManager lines 22, 26, 31, 35, 39:
-                manage action records on the stack.
+                <code>clear()</code> — UndoManager: manage action records on the
+                stack.
               </li>
             </ul>
           </details>
@@ -1320,10 +1894,9 @@
             </p>
             <ul>
               <li>
-                <code>sort()</code> — line 19: starts sorting a copy of the
-                input. <code>mergeSort()</code> — line 23: splits and sorts each
-                half. <code>merge()</code> — line 40: combines the sorted
-                halves.
+                <code>sort()</code> —: starts sorting a copy of the input.
+                <code>mergeSort()</code> —: splits and sorts each half.
+                <code>merge()</code> —: combines the sorted halves.
               </li>
             </ul>
           </details>
@@ -1335,8 +1908,8 @@
             <p><a href="../src/api.ts">Open api.ts</a></p>
             <ul>
               <li>
-                <code>request()</code> — line 20: sends a request and reads the
-                response or error.
+                <code>request()</code> —: sends a request and reads the response
+                or error.
               </li>
               <li>
                 <code>fetchExpenses()</code>, <code>fetchExpenseRange()</code>,
@@ -1351,8 +1924,8 @@
             <p><a href="../src/hooks/useExpenses.ts">Open useExpenses.ts</a></p>
             <ul>
               <li>
-                <code>useExpenses()</code> — line 10: keeps expenses, the
-                summary, undo and offline state. Its loading effect calls
+                <code>useExpenses()</code> —: keeps expenses, the summary, undo
+                and offline state. Its loading effect calls
                 <code>refresh()</code>.
               </li>
               <li>
@@ -1368,14 +1941,14 @@
             <p><a href="../src/App.tsx">Open App.tsx</a></p>
             <ul>
               <li>
-                <code>App()</code> — line 14: connects data, views and buttons.
-                <code>notify()</code> / <code>dismissToast()</code> — lines 19 /
-                32: add or remove a message.
+                <code>App()</code> —: connects data, views and buttons.
+                <code>notify()</code> / <code>dismissToast()</code> — / 32: add
+                or remove a message.
               </li>
               <li>
-                <code>exportCSV()</code> — line 37: downloads the current
-                expense list. The keyboard handler inside
-                <code>useEffect()</code> — line 53: handles shortcuts.
+                <code>exportCSV()</code> —: downloads the current expense list.
+                The keyboard handler inside <code>useEffect()</code> —: handles
+                shortcuts.
               </li>
             </ul>
           </details>
@@ -1387,15 +1960,14 @@
             </p>
             <ul>
               <li>
-                <code>fromApi()</code> — types line 35: prepares an API expense
-                for frontend use.
+                <code>fromApi()</code> — types: prepares an API expense for
+                frontend use.
               </li>
               <li>
                 <code>today()</code>, <code>formatDate()</code>,
                 <code>formatAmount()</code>, <code>uid()</code>,
-                <code>categoryMarkStyle()</code> — lib lines 37, 40, 46, 49, 53:
-                supply a date, format display text, create IDs, and style
-                category markers.
+                <code>categoryMarkStyle()</code> — lib: supply a date, format
+                display text, create IDs, and style category markers.
               </li>
             </ul>
           </details>
@@ -1415,13 +1987,13 @@
             </p>
             <ul>
               <li>
-                <code>DashboardView()</code> — line 15: calculates and displays
-                cards, charts, insights and recent expenses. Its calculations
-                use <code>useMemo()</code> starting at line 32.
+                <code>DashboardView()</code> —: calculates and displays cards,
+                charts, insights and recent expenses. Its calculations use
+                <code>useMemo()</code>.
               </li>
               <li>
-                <code>TransactionsView()</code> — line 14: shows and filters the
-                expense list. The filter calculation starts at line 56.
+                <code>TransactionsView()</code> —: shows and filters the expense
+                list. The filter calculation starts.
               </li>
             </ul>
           </details>
@@ -1434,11 +2006,11 @@
             </p>
             <ul>
               <li>
-                <code>AddExpenseModal()</code> — line 5: displays the form.
-                <code>validate()</code> — line 19: checks the fields.
-                <code>submit()</code> — line 28: sends valid form values to
-                <code>onAdd</code>. <code>fieldCls()</code> — line 41: chooses
-                the field's style.
+                <code>AddExpenseModal()</code> —: displays the form.
+                <code>validate()</code> —: checks the fields.
+                <code>submit()</code> —: sends valid form values to
+                <code>onAdd</code>. <code>fieldCls()</code> —: chooses the
+                field's style.
               </li>
             </ul>
           </details>
@@ -1452,14 +2024,13 @@
             <ul>
               <li>
                 <code>SpendingTrend()</code> / <code>CategoryDonut()</code> —
-                Charts lines 59 / 145: display chart data.
-                <code>CustomTooltip()</code> / <code>DonutTooltip()</code> —
-                lines 15 / 36: show details over chart points.
+                Charts / 145: display chart data. <code>CustomTooltip()</code> /
+                <code>DonutTooltip()</code> — / 36: show details over chart
+                points.
               </li>
               <li>
                 <code>StatCard()</code> and <code>InsightCard()</code> — each
-                starts at line 3 in its file: display the values passed by the
-                dashboard.
+                starts in its file: display the values passed by the dashboard.
               </li>
             </ul>
           </details>
@@ -1472,10 +2043,10 @@
             </p>
             <ul>
               <li>
-                <code>Sidebar()</code> — line 3: displays navigation and action
-                buttons. <code>ToastContainer()</code> — line 4: displays
-                messages and dismisses them. <code>Footer()</code> — line 1:
-                displays fixed footer text.
+                <code>Sidebar()</code> —: displays navigation and action
+                buttons. <code>ToastContainer()</code> —: displays messages and
+                dismisses them. <code>Footer()</code> —: displays fixed footer
+                text.
               </li>
             </ul>
           </details>
@@ -1500,36 +2071,35 @@
             </p>
             <ul>
               <li>
-                <code>main(args)</code>, Main line 14: receives any command-line
+                <code>main(args)</code>, Main: receives any command-line
                 arguments. It chooses a port, creates the file store and
                 service, starts the API, and prints startup information. It also
                 registers a function that stops the API when the program closes.
               </li>
               <li>
-                <code>resolvePort(args)</code>, Main line 42: tries to turn the
-                first argument into a number. If that does not work, it tries
+                <code>resolvePort(args)</code>, Main: tries to turn the first
+                argument into a number. If that does not work, it tries
                 <code>TERU_PORT</code>. If neither gives a number, it returns
                 8090.
               </li>
               <li>
-                <code>FileStore(file)</code>, FileStore line 23: receives a path
-                and saves it in the object. It does not read the file yet.
+                <code>FileStore(file)</code>, FileStore: receives a path and
+                saves it in the object. It does not read the file yet.
               </li>
               <li>
-                <code>load()</code>, line 28: receives no arguments and returns
-                a list of expenses. If the file is missing, it returns an empty
-                list. Otherwise it reads the JSON, calls
-                <code>Json.parse()</code>, and creates an
-                <code>Expense</code> for each row. If reading fails, it tries to
-                move the file to a <code>.bad</code> file and returns an empty
-                list.
+                <code>load()</code>: receives no arguments and returns a list of
+                expenses. If the file is missing, it returns an empty list.
+                Otherwise it reads the JSON, calls <code>Json.parse()</code>,
+                and creates an <code>Expense</code> for each row. If reading
+                fails, it tries to move the file to a <code>.bad</code> file and
+                returns an empty list.
               </li>
               <li>
-                <code>save(expenses)</code>, line 77: receives the full list. It
-                changes each expense into a map, calls
-                <code>Json.write()</code>, writes a temporary file, and moves it
-                to the data file. If writing fails, it logs the error; it does
-                not tell its caller that saving failed.
+                <code>save(expenses)</code>: receives the full list. It changes
+                each expense into a map, calls <code>Json.write()</code> writes
+                a temporary file, and moves it to the data file. If writing
+                fails, it logs the error; it does not tell its caller that
+                saving failed.
               </li>
             </ul>
           </details>
@@ -1542,27 +2112,27 @@
             </p>
             <ul>
               <li>
-                <code>Expense(...)</code>, lines 16 and 26: receives an ID,
-                date, amount, category and description. One version also accepts
-                a note. It stores the values in the object. A missing note
-                becomes an empty string.
+                <code>Expense(...)</code>: receives an ID, date, amount,
+                category and description. One version also accepts a note. It
+                stores the values in the object. A missing note becomes an empty
+                string.
               </li>
               <li>
                 <code>getId()</code>, <code>getDate()</code>,
                 <code>getAmount()</code>, <code>getCategory()</code>,
-                <code>getDescription()</code> and <code>getNote()</code>, lines
-                42–62: receive nothing and return the matching value. For
-                example, <code>getAmount()</code> returns the number stored as
-                the amount.
+                <code>getDescription()</code> and <code>getNote()</code>:
+                receive nothing and return the matching value. For example,
+                <code>getAmount()</code> returns the number stored as the
+                amount.
               </li>
               <li>
-                <code>bstKey()</code>, line 67: returns the date and ID joined
-                by <code>|</code>. The tree uses this key to put expenses in
-                date order and to tell expenses on the same date apart.
+                <code>bstKey()</code>: returns the date and ID joined by
+                <code>|</code>. The tree uses this key to put expenses in date
+                order and to tell expenses on the same date apart.
               </li>
               <li>
-                <code>toString()</code>, line 72: returns a readable description
-                of the expense, mainly for printing or debugging.
+                <code>toString()</code>: returns a readable description of the
+                expense, mainly for printing or debugging.
               </li>
             </ul>
           </details>
@@ -1575,58 +2145,55 @@
             </p>
             <ul>
               <li>
-                <code>ApiServer(service, port)</code>, line 27: receives the
-                expense service and a port number and stores them for later.
+                <code>ApiServer(service, port)</code>: receives the expense
+                service and a port number and stores them for later.
               </li>
               <li>
-                <code>start()</code>, line 32: creates the HTTP server, connects
+                <code>start()</code>: creates the HTTP server, connects
                 <code>/api</code> to <code>handle()</code>, and starts
-                listening. <code>stop()</code>, line 39, stops the server if it
-                exists.
+                listening. <code>stop()</code>, stops the server if it exists.
               </li>
               <li>
-                <code>handle(exchange)</code>, line 45: receives a request. It
-                adds browser permission headers, reads the method and path, and
-                calls <code>route()</code>. It turns validation errors into a
-                400 response and unexpected errors into a 500 response.
+                <code>handle(exchange)</code>: receives a request. It adds
+                browser permission headers, reads the method and path, and calls
+                <code>route()</code>. It turns validation errors into a 400
+                response and unexpected errors into a 500 response.
               </li>
               <li>
-                <code>route(exchange, method, path, query)</code>, line 78:
-                chooses what to do based on the method and path. For example,
-                POST <code>/api/expenses</code> reads an expense, calls
+                <code>route(exchange, method, path, query)</code>: chooses what
+                to do based on the method and path. For example, POST
+                <code>/api/expenses</code> reads an expense, calls
                 <code>service.add()</code>, and sends the saved result.
               </li>
               <li>
-                <code>expenseList(expenses)</code>, line 248: receives a list
-                and calls <code>expenseMap()</code> for each item.
-                <code>expenseMap(expense)</code>, line 254, makes a map of its
-                fields so it can be written as JSON.
+                <code>expenseList(expenses)</code>: receives a list and calls
+                <code>expenseMap()</code> for each item.
+                <code>expenseMap(expense)</code>, makes a map of its fields so
+                it can be written as JSON.
               </li>
               <li>
-                <code>readJsonObject(exchange)</code>, line 265: reads and
-                parses the request body. It returns a map or raises an error if
-                the body is empty or is not a JSON object.
+                <code>readJsonObject(exchange)</code>: reads and parses the
+                request body. It returns a map or raises an error if the body is
+                empty or is not a JSON object.
               </li>
               <li>
-                <code>parseQuery(query)</code>, line 277: receives text after
+                <code>parseQuery(query)</code>: receives text after
                 <code>?</code> in a URL. It splits the text into names and
                 values, decodes them, and returns a map.
               </li>
               <li>
-                <code>str(value)</code> and <code>num(value)</code>, lines 292
-                and 296: change request values into a string or number. If a
-                number cannot be read, <code>num()</code> returns a value that
-                fails validation.
+                <code>str(value)</code> and <code>num(value)</code>: change
+                request values into a string or number. If a number cannot be
+                read, <code>num()</code> returns a value that fails validation.
               </li>
               <li>
-                <code>escapeCsv(text)</code>, line 308: adds quotes when a CSV
-                field needs them. <code>safeMessage(error)</code>, line 321,
-                returns a usable error message.
+                <code>escapeCsv(text)</code>: adds quotes when a CSV field needs
+                them. <code>safeMessage(error)</code> returns a usable error
+                message.
               </li>
               <li>
-                <code>addCorsHeaders(exchange)</code>, line 326: adds browser
-                permission headers.
-                <code>respond(exchange, status, body)</code>, line 346, changes
+                <code>addCorsHeaders(exchange)</code>: adds browser permission
+                headers. <code>respond(exchange, status, body)</code>, changes
                 the body to JSON and sends it with the HTTP status.
               </li>
             </ul>
@@ -1641,37 +2208,36 @@
             </p>
             <ul>
               <li>
-                <code>ExpenseService(store)</code>, line 54: receives the file
-                store. It calls <code>store.load()</code> and then
+                <code>ExpenseService(store)</code>: receives the file store. It
+                calls <code>store.load()</code> and then
                 <code>index()</code> for every saved expense.
               </li>
               <li>
-                <code>listAll()</code>, line 62: receives nothing. It calls
+                <code>listAll()</code>: receives nothing. It calls
                 <code>byDate.reverseInOrder()</code> and returns expenses from
                 largest date-and-ID key to smallest.
               </li>
               <li>
-                <code>searchByDateRange(from, to)</code>, line 69: receives two
-                date strings. It calls <code>parseDate()</code>, checks that the
-                first date is not after the second, and calls
+                <code>searchByDateRange(from, to)</code>: receives two date
+                strings. It calls <code>parseDate()</code> checks that the first
+                date is not after the second, and calls
                 <code>rangeSearch()</code>. Both dates are included.
               </li>
               <li>
-                <code>rankedCategories()</code>, line 88: reads each category
-                and total from the hash table, rounds the totals, and calls
+                <code>rankedCategories()</code>: reads each category and total
+                from the hash table, rounds the totals, and calls
                 <code>MergeSort.sort()</code>. It returns the categories with
                 the largest total first.
               </li>
               <li>
-                <code>summary()</code>, line 101: adds the expense amounts,
-                counts the entries, and calls <code>rankedCategories()</code>.
-                It returns a map with the total, average, top category, category
-                totals and undo state.
+                <code>summary()</code>: adds the expense amounts, counts the
+                entries, and calls <code>rankedCategories()</code>. It returns a
+                map with the total, average, top category, category totals and
+                undo state.
               </li>
               <li>
-                <code>canUndo()</code>, line 121: asks
-                <code>UndoManager</code> whether the history stack has an item
-                and returns true or false.
+                <code>canUndo()</code>: asks <code>UndoManager</code> whether
+                the history stack has an item and returns true or false.
               </li>
             </ul>
           </details>
@@ -1685,52 +2251,51 @@
             </p>
             <ul>
               <li>
-                <code>add(candidate)</code>, line 130: receives an expense and
-                calls <code>validate()</code>. If there are errors, it stops.
+                <code>add(candidate)</code>: receives an expense and calls
+                <code>validate()</code>. If there are errors, it stops.
                 Otherwise it chooses an ID, rounds the amount, calls
                 <code>index()</code>, records ADD, saves the list, and returns
                 the saved expense.
               </li>
               <li>
-                <code>delete(id)</code>, line 154: looks up an expense by ID. If
-                none is found, it returns null. Otherwise it calls
+                <code>delete(id)</code>: looks up an expense by ID. If none is
+                found, it returns null. Otherwise it calls
                 <code>unindex()</code>, records DELETE, saves, and returns the
                 removed expense.
               </li>
               <li>
-                <code>undo()</code>, line 166: takes the last record from
+                <code>undo()</code>: takes the last record from
                 <code>UndoManager</code>. It removes an expense if the record
                 was ADD or restores it if the record was DELETE. It can skip a
                 restore if the key is already used. It returns the action and
                 expense, or null if history is empty.
               </li>
               <li>
-                <code>clearAll()</code>, line 204: clears the tree, hash tables
-                and undo history, then saves the empty list. It has no return
-                value.
+                <code>clearAll()</code>: clears the tree, hash tables and undo
+                history, then saves the empty list. It has no return value.
               </li>
               <li>
-                <code>index(expense)</code>, line 215: adds the expense to the
-                tree and ID table, then adds its amount to the category total.
-                <code>unindex(expense)</code>, line 227, removes it and
-                subtracts its amount from the category total.
+                <code>index(expense)</code>: adds the expense to the tree and ID
+                table, then adds its amount to the category total.
+                <code>unindex(expense)</code> removes it and subtracts its
+                amount from the category total.
               </li>
               <li>
-                <code>uniqueId(requested)</code>, line 239: returns the
-                requested ID if it is present and unused; otherwise it makes
-                another ID and checks until it is unused.
+                <code>uniqueId(requested)</code>: returns the requested ID if it
+                is present and unused; otherwise it makes another ID and checks
+                until it is unused.
               </li>
               <li>
-                <code>validate(expense)</code>, line 251: checks the date,
-                amount, category and description. It returns a map of error
-                messages; an empty map means no validation errors were found.
+                <code>validate(expense)</code>: checks the date, amount,
+                category and description. It returns a map of error messages; an
+                empty map means no validation errors were found.
               </li>
               <li>
-                <code>parseDate(value, field, errors)</code>, line 290: tries to
-                read a date and returns it. If it cannot, the function adds a
-                message to the supplied error map and returns null.
-                <code>round2(value)</code>, line 303, returns a number rounded
-                to two decimal places.
+                <code>parseDate(value, field, errors)</code>: tries to read a
+                date and returns it. If it cannot, the function adds a message
+                to the supplied error map and returns null.
+                <code>round2(value)</code> returns a number rounded to two
+                decimal places.
               </li>
             </ul>
           </details>
@@ -1744,44 +2309,39 @@
             </p>
             <ul>
               <li>
-                <code>size()</code>, line 30: returns the number of entries in
-                the tree.
+                <code>size()</code>: returns the number of entries in the tree.
               </li>
               <li>
-                <code>insert(key, payload)</code>, line 38: compares the key
-                with each node. It moves left for a smaller key or right for a
-                larger one. It adds a node at an empty position and returns
-                true; an existing key returns false.
+                <code>insert(key, payload)</code>: compares the key with each
+                node. It moves left for a smaller key or right for a larger one.
+                It adds a node at an empty position and returns true; an
+                existing key returns false.
               </li>
               <li>
-                <code>contains(key)</code>, line 68: calls
-                <code>find()</code> and returns whether it found a value.
-                <code>find(key)</code>, line 73, follows left and right links
-                and returns the value or null.
+                <code>contains(key)</code>: calls <code>find()</code> and
+                returns whether it found a value. <code>find(key)</code>,
+                follows left and right links and returns the value or null.
               </li>
               <li>
-                <code>delete(key)</code>, line 91: finds the value first. If it
-                exists, it calls the private <code>delete(node, key)</code> at
-                line 99 and reduces the size. The helper removes a leaf, joins a
-                node to its only child, or copies the next key when a node has
-                two children.
+                <code>delete(key)</code>: finds the value first. If it exists,
+                it calls the private <code>delete(node, key)</code> and reduces
+                the size. The helper removes a leaf, joins a node to its only
+                child, or copies the next key when a node has two children.
               </li>
               <li>
-                <code>min(node)</code>, line 118: follows left links to the
-                smallest node in a subtree. The two-child delete case uses this
-                node.
+                <code>min(node)</code>: follows left links to the smallest node
+                in a subtree. The two-child delete case uses this node.
               </li>
               <li>
-                <code>inOrder()</code>, line 124, visits left, node, right and
-                returns values in ascending key order.
-                <code>reverseInOrder()</code>, line 138, visits right, node,
-                left and returns descending order.
+                <code>inOrder()</code>, visits left, node, right and returns
+                values in ascending key order. <code>reverseInOrder()</code>,
+                visits right, node, left and returns descending order.
               </li>
               <li>
-                <code>rangeSearch(fromKey, toKey)</code>, line 156: returns the
-                values whose keys are within the bounds. Its helper avoids
-                branches that cannot match. <code>clear()</code>, line 178,
-                removes the root and resets the size.
+                <code>rangeSearch(fromKey, toKey)</code>: returns the values
+                whose keys are within the bounds. Its helper avoids branches
+                that cannot match. <code>clear()</code> removes the root and
+                resets the size.
               </li>
             </ul>
           </details>
@@ -1794,31 +2354,31 @@
             </p>
             <ul>
               <li>
-                <code>indexOf(key)</code>, line 36: checks that the key is not
-                null, then turns its hash code into a bucket number.
+                <code>indexOf(key)</code>: checks that the key is not null, then
+                turns its hash code into a bucket number.
               </li>
               <li>
-                <code>put(key, value)</code>, line 44: finds the bucket. If the
-                key exists, it replaces the value and returns the old one.
-                Otherwise it adds a linked-list node and returns null. It grows
-                the table when needed.
+                <code>put(key, value)</code>: finds the bucket. If the key
+                exists, it replaces the value and returns the old one. Otherwise
+                it adds a linked-list node and returns null. It grows the table
+                when needed.
               </li>
               <li>
-                <code>get(key)</code>, line 65: walks through the chosen bucket
-                and returns the value for the key, or null.
-                <code>containsKey(key)</code>, line 73, calls
-                <code>get()</code> and returns true or false.
+                <code>get(key)</code>: walks through the chosen bucket and
+                returns the value for the key, or null.
+                <code>containsKey(key)</code> calls <code>get()</code> and
+                returns true or false.
               </li>
               <li>
-                <code>remove(key)</code>, line 78: walks through the bucket,
-                unlinks the matching node, reduces the size, and returns the
-                removed value. If there is no match, it returns null.
+                <code>remove(key)</code>: walks through the bucket, unlinks the
+                matching node, reduces the size, and returns the removed value.
+                If there is no match, it returns null.
               </li>
               <li>
-                <code>keys()</code>, line 99: walks through all buckets and
-                returns a list of keys. <code>clear()</code>, line 108, makes an
-                empty table. <code>resize()</code>, line 120, makes a larger
-                table and places each old entry into its new bucket.
+                <code>keys()</code>: walks through all buckets and returns a
+                list of keys. <code>clear()</code>, makes an empty table.
+                <code>resize()</code>, makes a larger table and places each old
+                entry into its new bucket.
               </li>
             </ul>
           </details>
@@ -1840,34 +2400,34 @@
             </p>
             <ul>
               <li>
-                <code>push(value)</code>, Stack line 24: receives a value and
-                puts a new node on top. <code>pop()</code>, line 31, removes and
-                returns the top value, or null when empty.
+                <code>push(value)</code>, Stack: receives a value and puts a new
+                node on top. <code>pop()</code> removes and returns the top
+                value, or null when empty.
               </li>
               <li>
-                <code>peek()</code>, Stack line 41, reads the top without
-                removing it. <code>isEmpty()</code>, line 45, returns true when
-                there is no top. <code>size()</code>, line 49, returns the
-                count. <code>clear()</code>, line 54, empties it.
+                <code>peek()</code>, Stack, reads the top without removing it.
+                <code>isEmpty()</code> returns true when there is no top.
+                <code>size()</code> returns the count. <code>clear()</code>,
+                empties it.
               </li>
               <li>
                 <code>recordAdd(expense)</code> and
-                <code>recordDelete(expense)</code>, UndoManager lines 22 and 26:
-                receive an expense and push an ADD or DELETE record.
-                <code>undo()</code>, line 31, pops and returns the newest
-                record. <code>canUndo()</code>, line 35, checks if the stack has
-                one; <code>clear()</code>, line 39, empties it.
+                <code>recordDelete(expense)</code>, UndoManager: receive an
+                expense and push an ADD or DELETE record. <code>undo()</code>,
+                pops and returns the newest record.
+                <code>canUndo()</code> checks if the stack has one;
+                <code>clear()</code>, empties it.
               </li>
               <li>
-                <code>sort(input, comparator)</code>, MergeSort line 19:
-                receives a list and a rule for comparing items. It returns a new
-                sorted list and leaves the input unchanged.
+                <code>sort(input, comparator)</code>, MergeSort: receives a list
+                and a rule for comparing items. It returns a new sorted list and
+                leaves the input unchanged.
               </li>
               <li>
-                <code>mergeSort(items, comparator)</code>, line 23: splits the
-                list in half and sorts each half until it reaches lists of zero
-                or one item. <code>merge(left, right, comparator)</code>, line
-                40, takes two sorted lists and returns them combined in order.
+                <code>mergeSort(items, comparator)</code>: splits the list in
+                half and sorts each half until it reaches lists of zero or one
+                item. <code>merge(left, right, comparator)</code> takes two
+                sorted lists and returns them combined in order.
               </li>
             </ul>
           </details>
@@ -1880,16 +2440,15 @@
             </p>
             <ul>
               <li>
-                <code>parse(text)</code>, line 26: receives JSON text and
-                returns Java values such as maps, lists, strings and numbers. It
-                uses a parser to read the text and rejects invalid JSON.
+                <code>parse(text)</code>: receives JSON text and returns Java
+                values such as maps, lists, strings and numbers. It uses a
+                parser to read the text and rejects invalid JSON.
               </li>
               <li>
-                <code>write(value)</code>, line 221: receives Java values and
-                returns JSON text. It calls <code>writeValue()</code>, line 227,
-                which chooses how to write each value.
-                <code>writeNumber()</code> and <code>writeString()</code>, lines
-                264 and 275, handle numbers and text.
+                <code>write(value)</code>: receives Java values and returns JSON
+                text. It calls <code>writeValue()</code>, which chooses how to
+                write each value. <code>writeNumber()</code> and
+                <code>writeString()</code>, handle numbers and text.
               </li>
             </ul>
           </details>
@@ -1898,34 +2457,33 @@
             <p><a href="../src/api.ts">Open api.ts</a></p>
             <ul>
               <li>
-                <code>request(path, init)</code>, line 20: receives a path and
-                optional request settings. It calls <code>fetch()</code>, reads
-                JSON from the response, and returns it. If the network or server
-                reports an error, it throws an error message.
+                <code>request(path, init)</code>: receives a path and optional
+                request settings. It calls <code>fetch()</code> reads JSON from
+                the response, and returns it. If the network or server reports
+                an error, it throws an error message.
               </li>
               <li>
-                <code>fetchExpenses()</code>, line 66: calls
-                <code>request()</code> with GET <code>/expenses</code> and
-                returns the expense list, summary and undo state.
+                <code>fetchExpenses()</code>: calls <code>request()</code> with
+                GET <code>/expenses</code> and returns the expense list, summary
+                and undo state.
               </li>
               <li>
-                <code>fetchExpenseRange()</code>, line 70: sends the date bounds
-                to the backend's BST range search and returns matching expenses.
+                <code>fetchExpenseRange()</code>: sends the date bounds to the
+                backend's BST range search and returns matching expenses.
               </li>
               <li>
-                <code>addExpense(expense)</code>, line 59: receives an expense,
-                turns it into JSON, sends POST <code>/expenses</code>, and
-                returns the expense saved by Java.
+                <code>addExpense(expense)</code>: receives an expense, turns it
+                into JSON, sends POST <code>/expenses</code>, and returns the
+                expense saved by Java.
               </li>
               <li>
-                <code>deleteExpense(id)</code>, line 69: receives an ID and
-                sends DELETE for that expense. It finishes after the server
-                responds.
+                <code>deleteExpense(id)</code>: receives an ID and sends DELETE
+                for that expense. It finishes after the server responds.
               </li>
               <li>
-                <code>undoLast()</code>, line 98: sends POST
-                <code>/undo</code> and returns the action, expense and undo
-                state. <code>clearAllExpenses()</code>, line 102, sends DELETE
+                <code>undoLast()</code>: sends POST <code>/undo</code> and
+                returns the action, expense and undo state.
+                <code>clearAllExpenses()</code> sends DELETE
                 <code>/expenses</code> and waits for the response.
               </li>
             </ul>
@@ -1935,8 +2493,8 @@
             <p><a href="../src/hooks/useExpenses.ts">Open useExpenses.ts</a></p>
             <ul>
               <li>
-                <code>useExpenses(notify)</code>, line 10: receives a function
-                for showing messages. It keeps the expense list, undo state and
+                <code>useExpenses(notify)</code>: receives a function for
+                showing messages. It keeps the expense list, undo state and
                 offline state, and returns them with functions for changing
                 expenses.
               </li>
@@ -1976,36 +2534,35 @@
             </p>
             <ul>
               <li>
-                <code>App()</code>, App line 14: calls
-                <code>useExpenses()</code>, keeps track of the selected view and
-                modal, and passes values and functions to the UI components.
+                <code>App()</code>, App: calls <code>useExpenses()</code> keeps
+                track of the selected view and modal, and passes values and
+                functions to the UI components.
               </li>
               <li>
-                <code>notify(message, type)</code>, App line 19: adds a message
-                to the toast list. <code>dismissToast(id)</code>, line 32,
-                removes the message with that ID.
+                <code>notify(message, type)</code>, App: adds a message to the
+                toast list. <code>dismissToast(id)</code> removes the message
+                with that ID.
               </li>
               <li>
-                <code>exportCSV()</code>, App line 37: builds CSV text from the
-                current expense array, makes a temporary download link and
-                clicks it. The keyboard handler at line 53 opens the form, calls
-                undo, or closes the form for the matching shortcut.
+                <code>exportCSV()</code>, App: builds CSV text from the current
+                expense array, makes a temporary download link and clicks it.
+                The keyboard handler opens the form, calls undo, or closes the
+                form for the matching shortcut.
               </li>
               <li>
-                <code>fromApi(expense)</code>, types line 35: returns a frontend
-                expense object and treats its category as a supported category.
-                It assumes the backend returned a valid category.
+                <code>fromApi(expense)</code>, types: returns a frontend expense
+                object and treats its category as a supported category. It
+                assumes the backend returned a valid category.
               </li>
               <li>
-                <code>today()</code>, lib line 37: returns today's date text.
-                <code>formatDate(date)</code>, line 40, makes a short date
-                label; <code>formatAmount(amount)</code>, line 46, makes a Nu.
-                amount label.
+                <code>today()</code>, lib: returns today's date text.
+                <code>formatDate(date)</code>, makes a short date label;
+                <code>formatAmount(amount)</code>, makes a Nu. amount label.
               </li>
               <li>
-                <code>uid()</code>, lib line 49: makes a short random ID.
-                <code>categoryMarkStyle(category)</code>, line 53, returns
-                colors and a border for the category marker.
+                <code>uid()</code>, lib: makes a short random ID.
+                <code>categoryMarkStyle(category)</code> returns colors and a
+                border for the category marker.
               </li>
             </ul>
           </details>
@@ -2023,52 +2580,48 @@
             </p>
             <ul>
               <li>
-                <code>DashboardView(...)</code>, DashboardView line 15: receives
+                <code>DashboardView(...)</code>, DashboardView: receives
                 expenses and button functions. It calculates totals, chart data
                 and insights, then returns the dashboard layout.
               </li>
               <li>
-                <code>TransactionsView(...)</code>, TransactionsView line 12:
-                receives expenses and a delete function. It keeps search and
-                category choices, filters the list, and returns the transaction
-                layout.
+                <code>TransactionsView(...)</code>, TransactionsView: receives
+                expenses and a delete function. It keeps search and category
+                choices, filters the list, and returns the transaction layout.
               </li>
               <li>
-                <code>AddExpenseModal(...)</code>, modal line 5: receives close
-                and add functions and displays the form.
-                <code>validate()</code>, line 19, checks the form and returns
-                true or false. <code>submit(event)</code>, line 28, prevents a
-                page reload, validates, passes the expense to
+                <code>AddExpenseModal(...)</code>, modal: receives close and add
+                functions and displays the form. <code>validate()</code> checks
+                the form and returns true or false. <code>submit(event)</code>,
+                prevents a page reload, validates, passes the expense to
                 <code>onAdd</code> and closes the form.
-                <code>fieldCls(hasError)</code>, line 41, returns the field's
-                CSS classes.
+                <code>fieldCls(hasError)</code> returns the field's CSS classes.
               </li>
               <li>
                 <code>SpendingTrend(data)</code> and
                 <code>CategoryDonut(...)</code>,
-                <a href="../src/components/Charts.tsx">Charts.tsx</a> lines 59
-                and 145: receive prepared chart data and display it.
+                <a href="../src/components/Charts.tsx">Charts.tsx</a>: receive
+                prepared chart data and display it.
                 <code>CustomTooltip()</code> and <code>DonutTooltip()</code>,
-                lines 15 and 36, show a value when the chart provides an active
-                point.
+                show a value when the chart provides an active point.
               </li>
               <li>
                 <code>StatCard(...)</code>,
-                <a href="../src/components/StatCard.tsx">StatCard.tsx</a> line
-                3, displays the label and value it receives.
+                <a href="../src/components/StatCard.tsx">StatCard.tsx</a>,
+                displays the label and value it receives.
                 <code>InsightCard(insight)</code>,
-                <a href="../src/components/InsightCard.tsx">InsightCard.tsx</a>
-                line 3, displays an insight it receives.
+                <a href="../src/components/InsightCard.tsx">InsightCard.tsx</a>,
+                displays an insight it receives.
               </li>
               <li>
                 <code>Sidebar(...)</code>,
-                <a href="../src/components/Sidebar.tsx">Sidebar.tsx</a> line 3,
+                <a href="../src/components/Sidebar.tsx">Sidebar.tsx</a>,
                 receives the view and action functions and displays buttons.
                 <code>ToastContainer(...)</code>,
-                <a href="../src/components/Toast.tsx">Toast.tsx</a> line 4,
-                receives messages and a dismiss function. <code>Footer()</code>,
-                <a href="../src/components/Footer.tsx">Footer.tsx</a> line 1,
-                returns fixed footer text.
+                <a href="../src/components/Toast.tsx">Toast.tsx</a>, receives
+                messages and a dismiss function. <code>Footer()</code>,
+                <a href="../src/components/Footer.tsx">Footer.tsx</a> returns
+                fixed footer text.
               </li>
             </ul>
           </details>
@@ -2093,14 +2646,13 @@
             <li>
               <strong>Call:</strong> the place that uses the function. For
               example, <code>api.addExpense(expense)</code> is called in
-              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> around
-              line 38.
+              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> around.
             </li>
             <li>
               <strong>Definition:</strong> the place that contains the
               function's instructions. The frontend
               <code>api.addExpense()</code> is defined in
-              <a href="../src/api.ts">api.ts</a> at line 59.
+              <a href="../src/api.ts">api.ts</a>.
             </li>
             <li>
               <strong>Look at the name before the dot.</strong>
@@ -2133,26 +2685,25 @@
                 <code>submit()</code> — defined inside
                 <a href="../src/components/AddExpenseModal.tsx"
                   >AddExpenseModal.tsx</a
-                >, line 28. It calls the <code>onAdd</code> prop. App passes the
-                hook's <code>addExpense</code> as that prop.
+                >. It calls the <code>onAdd</code> prop. App passes the hook's
+                <code>addExpense</code> as that prop.
               </li>
               <li>
                 <code>addExpense()</code> — defined inside
-                <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line
-                35. It calls <code>api.addExpense()</code>.
+                <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>. It
+                calls <code>api.addExpense()</code>.
               </li>
               <li>
                 <code>addExpense()</code> — a second function with the same
-                name, defined in <a href="../src/api.ts">api.ts</a>, line 59. It
-                calls <code>request()</code>, defined in that file at line 20.
+                name, defined in <a href="../src/api.ts">api.ts</a>. It calls
+                <code>request()</code>, defined in that file.
               </li>
               <li>
                 <code>handle()</code> and <code>route()</code> — defined in
                 <a
                   href="../backend/src/main/java/terucare/server/ApiServer.java"
                   >ApiServer.java</a
-                >, lines 45 and 78. The POST route calls
-                <code>service.add()</code>.
+                >. The POST route calls <code>service.add()</code>.
               </li>
               <li>
                 <code>add()</code>, <code>validate()</code> and
@@ -2160,28 +2711,28 @@
                 <a
                   href="../backend/src/main/java/terucare/service/ExpenseService.java"
                   >ExpenseService.java</a
-                >, lines 130, 251 and 215. The service calls the tree, hash
-                table, undo manager and file store.
+                >. The service calls the tree, hash table, undo manager and file
+                store.
               </li>
               <li>
                 <code>insert()</code> —
                 <a
                   href="../backend/src/main/java/terucare/dsa/BinarySearchTree.java"
                   >BinarySearchTree.java</a
-                >, line 38; <code>put()</code> —
+                >; <code>put()</code> —
                 <a href="../backend/src/main/java/terucare/dsa/HashTable.java"
                   >HashTable.java</a
-                >, line 44; <code>recordAdd()</code> —
+                >; <code>recordAdd()</code> —
                 <a
                   href="../backend/src/main/java/terucare/service/UndoManager.java"
                   >UndoManager.java</a
-                >, line 22; <code>push()</code> —
+                >; <code>push()</code> —
                 <a href="../backend/src/main/java/terucare/dsa/Stack.java"
                   >Stack.java</a
-                >, line 24; <code>save()</code> —
+                >; <code>save()</code> —
                 <a href="../backend/src/main/java/terucare/store/FileStore.java"
                   >FileStore.java</a
-                >, line 77.
+                >.
               </li>
             </ol>
           </details>
@@ -2211,17 +2762,16 @@
               <li>
                 <code>notify()</code> and <code>dismissToast()</code> are
                 project functions defined in
-                <a href="../src/App.tsx">App.tsx</a>, lines 19 and 32.
-                <code>refresh()</code> is a project function inside
+                <a href="../src/App.tsx">App.tsx</a>. <code>refresh()</code> is
+                a project function inside
                 <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a> that
                 loads the current list and summary.
               </li>
               <li>
                 <code>useExpenses()</code> is a
                 <strong>custom hook written in this project</strong>, defined in
-                <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line
-                10. Its name starts with “use”, but it is not a built-in React
-                hook.
+                <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>. Its
+                name starts with “use”, but it is not a built-in React hook.
               </li>
             </ul>
           </details>
@@ -2235,29 +2785,26 @@
           <ul>
             <li>
               <code>useState()</code> — keeps a value and gives back a setter.
-              See the calls in <a href="../src/App.tsx">App.tsx</a>, lines
-              15–17, and
-              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, lines
-              11–13.
+              See the calls in <a href="../src/App.tsx">App.tsx</a>, and
+              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>.
             </li>
             <li>
               <code>useEffect()</code> — runs work after a render and may return
               a cleanup function. See
-              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line 23,
-              for loading; <a href="../src/App.tsx">App.tsx</a>, line 53, for
-              keyboard events.
+              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, for
+              loading; <a href="../src/App.tsx">App.tsx</a>, for keyboard
+              events.
             </li>
             <li>
               <code>useMemo()</code> — remembers a calculated result until its
               dependencies change. See
-              <a href="../src/views/DashboardView.tsx">DashboardView.tsx</a>,
-              line 32.
+              <a href="../src/views/DashboardView.tsx">DashboardView.tsx</a>.
             </li>
             <li>
               <code>useCallback()</code> — remembers a function until its
               dependencies change. See
-              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, line 35,
-              and <a href="../src/App.tsx">App.tsx</a>, line 19.
+              <a href="../src/hooks/useExpenses.ts">useExpenses.ts</a>, and
+              <a href="../src/App.tsx">App.tsx</a>.
             </li>
           </ul>
         </section>
@@ -2277,10 +2824,9 @@
                 <code>slice()</code> are built-in JavaScript array methods. See
                 <a href="../src/views/TransactionsView.tsx"
                   >TransactionsView.tsx</a
-                >, lines 25 and 150, and
-                <a href="../src/views/DashboardView.tsx">DashboardView.tsx</a>,
-                lines 53–54 and 74. <code>slice()</code> is also used on
-                strings.
+                >, and
+                <a href="../src/views/DashboardView.tsx">DashboardView.tsx</a>.
+                <code>slice()</code> is also used on strings.
               </li>
               <li>
                 <code>toLowerCase()</code>, <code>includes()</code>,
@@ -2288,10 +2834,10 @@
                 string methods. The filter calls the first two in
                 <a href="../src/views/TransactionsView.tsx"
                   >TransactionsView.tsx</a
-                >, lines 24–27; the form calls <code>trim()</code> in
+                >; the form calls <code>trim()</code> in
                 <a href="../src/components/AddExpenseModal.tsx"
                   >AddExpenseModal.tsx</a
-                >, line 23.
+                >.
               </li>
               <li>
                 <code>Object.entries()</code>, <code>Object.keys()</code>,
@@ -2300,16 +2846,16 @@
                 <code>toLocaleString()</code> are provided by JavaScript.
                 Examples are in
                 <a href="../src/views/DashboardView.tsx">DashboardView.tsx</a>,
-                line 52, and <a href="../src/lib.ts">lib.ts</a>, lines 37–50.
+                and <a href="../src/lib.ts">lib.ts</a>.
               </li>
               <li>
                 <code>JSON.stringify()</code> is JavaScript's built-in JSON
-                writer. It is called in <a href="../src/api.ts">api.ts</a>, line
-                64. It is different from the project's Java
+                writer. It is called in <a href="../src/api.ts">api.ts</a>. It
+                is different from the project's Java
                 <code>Json.write()</code> in
                 <a href="../backend/src/main/java/terucare/server/Json.java"
                   >Json.java</a
-                >, line 221.
+                >.
               </li>
             </ul>
           </details>
@@ -2318,7 +2864,7 @@
             <ul>
               <li>
                 <code>fetch()</code> is a browser web API. The project calls it
-                inside <a href="../src/api.ts">request()</a>, line 23.
+                inside <a href="../src/api.ts">request()</a>.
                 <code>res.json()</code> is a method on the browser's response
                 object.
               </li>
@@ -2327,16 +2873,17 @@
                 object. The form uses it in
                 <a href="../src/components/AddExpenseModal.tsx"
                   >AddExpenseModal.tsx</a
-                >, line 29, to stop the normal form submission.
+                >
+                to stop the normal form submission.
               </li>
               <li>
                 <code>Blob</code>, <code>URL.createObjectURL()</code>,
                 <code>document.createElement()</code> and
                 <code>URL.revokeObjectURL()</code> are browser APIs used by
-                <a href="../src/App.tsx">exportCSV()</a>, starting at line 37.
+                <a href="../src/App.tsx">exportCSV()</a>,.
                 <code>setTimeout()</code> and <code>clearTimeout()</code> are
                 browser timer functions used in
-                <a href="../src/components/Toast.tsx">Toast.tsx</a>, line 13.
+                <a href="../src/components/Toast.tsx">Toast.tsx</a>.
               </li>
             </ul>
           </details>
@@ -2355,7 +2902,7 @@
               <code>Files.createDirectories()</code> are JDK file methods. See
               <a href="../backend/src/main/java/terucare/store/FileStore.java"
                 >FileStore.java</a
-              >, lines 31 and 91–103.
+              >.
             </li>
             <li>
               <code>LocalDate.parse()</code>, <code>LocalDate.now()</code>,
@@ -2364,7 +2911,7 @@
               <a
                 href="../backend/src/main/java/terucare/service/ExpenseService.java"
                 >ExpenseService.java</a
-              >, lines 258, 268 and 304.
+              >.
             </li>
             <li>
               <code>String.compareTo()</code>, <code>String.equals()</code> and
@@ -2373,10 +2920,10 @@
               <a
                 href="../backend/src/main/java/terucare/dsa/BinarySearchTree.java"
                 >BinarySearchTree.java</a
-              >, line 48, and
+              >, and
               <a href="../backend/src/main/java/terucare/dsa/HashTable.java"
                 >HashTable.java</a
-              >, lines 40 and 51.
+              >.
             </li>
             <li>
               <code>List.of()</code>, <code>Map.of()</code> and
@@ -2384,17 +2931,18 @@
               <a
                 href="../backend/src/main/java/terucare/service/ExpenseService.java"
                 >ExpenseService.java</a
-              >, line 26, and
+              >, and
               <a href="../backend/src/main/java/terucare/dsa/MergeSort.java"
                 >MergeSort.java</a
-              >, lines 32–33.
+              >.
             </li>
             <li>
               <code>HttpServer.create()</code> comes from the JDK's HTTP server
               package.
               <a href="../backend/src/main/java/terucare/server/ApiServer.java"
                 >ApiServer.start()</a
-              >, line 32, uses it to create the server.
+              >
+              uses it to create the server.
             </li>
           </ul>
         </section>
